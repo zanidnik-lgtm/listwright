@@ -5,6 +5,15 @@
 
 const backend = () => window.go && window.go.ui && window.go.ui.App;
 
+// Screens pass optional parts as `cond ? el : null`. The DOM's own append and
+// replaceChildren would print those as the text "null", so drop them first.
+for (const name of ['append', 'prepend', 'replaceChildren']) {
+  const orig = Element.prototype[name];
+  Element.prototype[name] = function (...nodes) {
+    return orig.apply(this, nodes.filter(n => n != null && n !== false));
+  };
+}
+
 // Wails attaches window.go shortly after the page loads, so the first calls
 // wait for it instead of failing straight away.
 let backendReady = null;
