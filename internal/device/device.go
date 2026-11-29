@@ -42,6 +42,7 @@ type Storage struct {
 	Playlists  []Playlist `json:"playlists"`
 	Model      Model      `json:"model"`    // which player this looks like (drawing); a guess from the label and root files
 	Learning   Learning   `json:"learning"` // what is in the LEARNING folder (Language Study)
+	Breakdown  Breakdown  `json:"breakdown"`
 	Error      string     `json:"error,omitempty"`
 }
 
@@ -88,20 +89,23 @@ func Inspect(root string) Storage {
 	if err != nil {
 		s.Error = err.Error()
 	}
-	s.Tracks, s.Playlists = survey(root, d)
+	var sz sizes
+	s.Tracks, s.Playlists, sz = survey(root, d)
 	s.Learning = learning(root, d)
+	s.Breakdown = breakdown(s, sz)
 	return s
 }
 
 // Playlists lists the playlist files on the drive, marking which ones
 // Listwright wrote.
 func Playlists(root string, d *drive.Drive) []Playlist {
-	_, pls := survey(root, d)
+	_, pls, _ := survey(root, d)
 	return pls
 }
 
 // survey walks root once: it counts audio files and collects m3u/m3u8 files.
-func survey(root string, d *drive.Drive) (int, []Playlist) {
+func survey(root string, d *drive.Drive) (int, []Playlist, sizes) {
+	var sz sizes
 	tracks := 0
 	pls := []Playlist{}
 	filepath.WalkDir(root, func(p string, e fs.DirEntry, err error) error {
@@ -125,7 +129,15 @@ func survey(root string, d *drive.Drive) (int, []Playlist) {
 		switch {
 		case library.AudioExt[ext]:
 			tracks++
+			if !inLearning(root, p) {
+				if fi, ierr := e.Info(); ierr == nil {
+					sz.music += fi.Size()
+				}
+			}
 		case ext == ".m3u" || ext == ".m3u8":
+			if fi, ierr := e.Info(); ierr == nil {
+				sz.playlists += fi.Size()
+			}
 			rel, err := filepath.Rel(root, p)
 			if err != nil {
 				return nil
@@ -141,7 +153,7 @@ func survey(root string, d *drive.Drive) (int, []Playlist) {
 		return nil
 	})
 	sort.Slice(pls, func(i, j int) bool { return strings.ToLower(pls[i].Rel) < strings.ToLower(pls[j].Rel) })
-	return tracks, pls
+	return tracks, pls, sz
 }
 
 // Classify guesses internal memory versus microSD from the volume labels.
@@ -229,4 +241,36 @@ func learning(root string, d *drive.Drive) Learning {
 		return nil
 	})
 	return l
+}
+
+// sizes are the bytes survey adds up on the way.
+type sizes struct{ music, playlists int64 }
+
+func inLearning(root, p string) bool {
+	rel, err := filepath.Rel(root, p)
+	return err == nil && drive.InLearning(filepath.ToSlash(rel))
+}
+
+// Breakdown says what the used space of a storage is made of. Music is every
+// audio file outside LEARNING, Playlists the m3u/m3u8 files, Learning the
+// LEARNING folder; Other is the rest of what is used (art, lyrics, system and
+// other folders). The pieces add up to Total.
+type Breakdown struct {
+	Music     int64 `json:"music"`
+	Playlists int64 `json:"playlists"`
+	Learning  int64 `json:"learning"`
+	Other     int64 `json:"other"`
+	Free      int64 `json:"free"`
+	Total     int64 `json:"total"`
+}
+
+func breakdown(s Storage, sz sizes) Breakdown {
+	b := Breakdown{Music: sz.music, Playlists: sz.playlists, Learning: s.Learning.Bytes, Free: int64(s.FreeBytes), Total: int64(s.TotalBytes)}
+	used := b.Total - b.Free
+	b.Other = used - b.Music - b.Playlists - b.Learning
+	if b.Other < 0 { // the drive reports less used than the files add up to (compression, rounding)
+		b.Other = 0
+		b.Total = b.Music + b.Playlists + b.Learning + b.Free
+	}
+	return b
 }

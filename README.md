@@ -296,6 +296,28 @@ cd app && wails build      # app/build/bin/Listwright.exe
   a device. **Listwright never downloads, ships or runs any installer, UPG or
   flasher: it only detects, describes, links and backs up.**
 
+- **Storage status, firmware and battery** (Device page). Each storage has a
+  used/free bar split into music, playlists, `LEARNING`, other and free. The
+  **firmware tag and battery are not files on the drive**, so they come from
+  Windows (`internal/device`, behind an interface with fakes in the tests; other
+  systems show "unknown"):
+  - *Firmware (from USB REV):* the player's USB device descriptor revision, read
+    from the PnP hardware ID `USB\VID_054C&PID_xxxx&REV_xxxx` (Sony's vendor ID),
+    shown as `REV_0102` = `1.02`. The REV is tied to a Sony node named like the
+    player; a game controller or another Sony device is not taken for it, and
+    several unnamed Sony devices that disagree give "unknown". It is labelled
+    **derived, not verified**.
+  - *Battery and firmware over MTP:* with the player's USB connection set to MTP,
+    Windows Portable Devices can report `WPD_DEVICE_POWER_LEVEL` and
+    `WPD_DEVICE_FIRMWARE_VERSION`. In USB storage mode the page says "Battery: not
+    readable in USB storage mode — switch the player's USB connection to MTP to
+    see it". The MTP read is a hidden `powershell -NoProfile -NonInteractive`
+    bridge with a timeout, so it also works when no drive letter exists.
+  - **Unverified:** none of this has run against a real NW-A55. The bridge has
+    been run with no player attached (it finds nothing and says "unknown"); that
+    the REV equals Sony's firmware number and that the A55 answers the WPD
+    properties are assumptions.
+
 - **Language Study:** the 🎓 button next to a track, album or artist in the Library
   and on a manual playlist sends those tracks to `LEARNING/` at the storage root
   (the folder the player's Language Study feature reads; an existing

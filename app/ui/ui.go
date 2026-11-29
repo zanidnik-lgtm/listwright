@@ -46,6 +46,12 @@ type App struct {
 
 	sy syncState
 
+	// Hardware reads USB and WPD facts for the firmware tag and battery; New sets the
+	// system one (nil off Windows), tests set a fake.
+	Hardware device.Hardware
+	hwMu     sync.Mutex
+	hwAt     time.Time
+	hwLast   device.HardwareStatus
 	// PickBackupDir opens a folder dialog for a backup on this computer; main sets it.
 	PickBackupDir func() (string, error)
 	// OpenURL opens an address in the browser; main sets it. Nil in tests.
@@ -66,6 +72,7 @@ type scanned struct {
 func New() *App {
 	a := &App{libs: map[string]*scanned{}, pending: map[string]*plan.Plan{}}
 	a.media = media.New(a.allowedRoots)
+	a.Hardware = device.SystemHardware()
 	if dir := os.Getenv("LISTWRIGHT_CONFIG_DIR"); dir != "" { // for tests and demos
 		a.cfg = config.Store{Dir: dir}
 	} else if s, err := config.Default(); err == nil {

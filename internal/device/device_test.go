@@ -106,3 +106,25 @@ func TestLearningFolderIsListedAndOursIsMarked(t *testing.T) {
 		t.Fatalf("%+v", none)
 	}
 }
+
+func TestBreakdownAddsUp(t *testing.T) {
+	root := t.TempDir()
+	put := func(rel string, n int) {
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		os.WriteFile(p, make([]byte, n), 0o644)
+	}
+	put("MUSIC/a.mp3", 1000)
+	put("MUSIC/b.flac", 2000)
+	put("MUSIC/List.m3u8", 30)
+	put("LEARNING/c.mp3", 400)
+	put("Other/x.bin", 50)
+	s := Inspect(root)
+	b := s.Breakdown
+	if b.Music != 3000 || b.Playlists != 30 || b.Learning != 400 {
+		t.Fatalf("%+v", b)
+	}
+	if b.Music+b.Playlists+b.Learning+b.Other+b.Free != b.Total || b.Other < 0 {
+		t.Fatalf("does not add up: %+v", b)
+	}
+}

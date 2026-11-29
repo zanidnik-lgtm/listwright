@@ -193,6 +193,7 @@ async function viewDevice(main, live) {
       h('p', null, 'Connect the player over USB (as a drive), or pick its folder by hand.'),
       h('p', { class: 'note' }, 'Listwright looks for a drive with a MUSIC folder: drive letters on Windows, /Volumes on macOS, /media/$USER and /run/media/$USER on Linux.')),
     h('p', { class: 'note' }, 'A playlist can only list tracks from its own storage, so Listwright builds each storage separately. Playlists marked foreign were not written by Listwright and are never changed.'),
+    playerStatusCard(),
     ss.length ? styleCta() : null,
     ss.length ? await scrobbleCards() : null);
 }
@@ -211,7 +212,7 @@ function storeCard(s) {
       h('div', null, h('span', { class: 'label' }, 'Tracks'), h('b', null, fmt(s.tracks))),
       h('div', null, h('span', { class: 'label' }, 'Free'), h('b', null, bytes(s.freeBytes))),
       h('div', null, h('span', { class: 'label' }, 'Of'), h('b', null, bytes(s.totalBytes)))),
-    h('div', { class: 'meter', 'aria-label': used + '% used' }, h('i', { style: 'width:' + used + '%' })),
+    storageBar(s),
     h('div', null,
       h('span', { class: 'label' }, 'Playlists on this storage · ' + s.playlists.length + (mine ? ' · ' + mine + ' by Listwright' : '')),
       s.playlists.length ? s.playlists.map(p => h('div', { class: 'pl', title: p.rel },
@@ -648,3 +649,38 @@ function applyTheme(mode) {
   showScreen('device');
   try { const sv = await call('Settings'); state.settings = sv; if (!sv.onboarded) await openWizard(); } catch (e) { /* Settings shows its own error */ }
 })();
+
+
+/* ------------------------------------------- Storage bar and player status */
+
+// storageBar draws used/free for a storage, split into music, playlists,
+// Language Study (LEARNING), other and free.
+function storageBar(s) {
+  const b = s.breakdown;
+  if (!b || !b.total) return h('div', { class: 'meter', 'aria-label': 'Space unknown' }, h('i', { style: 'width:0%' }));
+  const parts = [['Music', b.music, 'var(--led,#5fd0a0)'], ['Playlists', b.playlists, '#6fa3d8'], ['LEARNING', b.learning, '#c8a24a'], ['Other', b.other, '#8d9ba0'], ['Free', b.free, 'transparent']];
+  const pct = n => Math.max(0, 100 * n / b.total);
+  const used = Math.round(100 * (b.total - b.free) / b.total);
+  return h('div', { class: 'sbar', 'aria-label': used + '% used' },
+    h('div', { class: 'sbar-track', style: 'display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)' },
+      parts.filter(p => p[0] !== 'Free').map(p => h('i', { title: p[0] + ' ' + bytes(p[1]), style: 'display:block;height:100%;width:' + pct(p[1]) + '%;background:' + p[2] }))),
+    h('div', { class: 'sbar-key', style: 'display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12px;color:var(--ink2)' },
+      parts.map(p => h('span', null, p[0] !== 'Free' ? h('i', { style: 'display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:' + p[2] }) : null, p[0] + ' ' + bytes(p[1])))));
+}
+
+// playerStatusCard shows the firmware tag and battery. They are read in the
+// background (Windows asks the system; other systems say unknown) so the page
+// does not wait for them; in MTP mode there is no drive, and this still shows.
+function playerStatusCard() {
+  const body = h('div', { class: 'col', style: 'gap:6px' }, h('div', { class: 'note', style: 'margin:0' }, 'Reading the player’s USB details…'));
+  const card = h('div', { class: 'card', id: 'player-status', style: 'padding:14px;display:flex;flex-direction:column;gap:8px' },
+    h('span', { class: 'label' }, 'Player status'), body);
+  call('DeviceHardware').then(st => {
+    body.replaceChildren(
+      h('div', { id: 'ps-firmware' }, st.firmwareText),
+      h('div', { id: 'ps-battery' }, st.batteryKnown ? h('span', null, h('b', null, st.batteryText)) : st.batteryText),
+      st.notes.map(n => h('div', { class: 'note', style: 'margin:0' }, n)),
+      h('div', { class: 'note', style: 'margin:0' }, st.unverified + ' Over USB storage mode neither value is a file on the drive.'));
+  }).catch(e => body.replaceChildren(h('div', { class: 'note' }, 'Unknown: ' + msg(e))));
+  return card;
+}
