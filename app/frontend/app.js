@@ -57,6 +57,7 @@ const SCREENS = [
   ['library', 'Library'],
   ['smart', 'Smart playlists'],
   ['manual', 'Manual playlists'],
+  ['taste', 'From your taste'],
   ['write', 'Write to player'],
   ['probe', 'Format probe'],
   ['settings', 'Settings'],
@@ -88,7 +89,7 @@ function go(screen) {
   const main = document.getElementById('main');
   const my = ++renderId;
   main.replaceChildren();
-  const fn = { device: viewDevice, library: viewLibrary, smart: viewSmart, manual: viewManual, write: viewWrite, probe: viewProbe, settings: viewSettings }[screen];
+  const fn = { device: viewDevice, library: viewLibrary, smart: viewSmart, manual: viewManual, taste: viewTaste, write: viewWrite, probe: viewProbe, settings: viewSettings }[screen];
   fn(main, () => my === renderId).catch(e => {
     if (my === renderId) main.replaceChildren(h('div', { class: 'content' }, h('div', { class: 'err', role: 'alert' }, msg(e))));
   });

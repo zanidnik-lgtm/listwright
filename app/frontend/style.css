@@ -139,3 +139,16 @@ input[type=checkbox]{accent-color:var(--led);width:16px;height:16px}
 .mrow.over-top{box-shadow:0 -2px 0 var(--led)}.mrow.over-bot{box-shadow:0 2px 0 var(--led)}
 .btn.led{width:auto;height:auto;border-radius:6px;box-shadow:none;display:inline-block}
 .plist{flex-wrap:wrap}.plist select{flex:1 1 160px;min-width:160px}
+.eng{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:none}
+.eng label{display:flex;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--inset);cursor:pointer}
+.eng label:has(input:checked){border-color:var(--led);box-shadow:inset 3px 0 0 var(--led)}
+.eng input{accent-color:var(--led);margin-top:3px}
+.eng small{display:block;color:var(--ink2)}
+.seed{padding:7px 14px;border-bottom:1px solid var(--line)}
+.seed .meter{margin-top:6px}
+.res{margin-bottom:4px}
+.rt{display:flex;gap:10px;align-items:center;padding:4px 14px}
+.rt.miss{color:var(--ink2);font-style:italic}
+.rt.miss b{font-weight:400}
+textarea{width:100%;background:var(--inset);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:13px var(--f-mono);resize:vertical}
+
