@@ -207,3 +207,4 @@ textarea{width:100%;background:var(--inset);border:1px solid var(--line);border-
 .ob-res{font-size:13px}.ob-res.ok{color:var(--led)}.ob-res.bad{color:var(--tape)}
 .ob-next{display:flex;gap:10px;flex-wrap:wrap}
 @media (max-width:640px){.ob-two{grid-template-columns:1fr}}
+.mod-good{color:var(--ink)}.mod-good b{color:#5fd0a0}.mod-bad b{color:var(--tape,#c0605a)}.mod-lines{display:flex;flex-direction:column;gap:4px}.pill .led.off{opacity:.35}.study-btn{cursor:pointer;margin:0 6px;font-size:13px}

@@ -1,0 +1,82 @@
+{
+  "note": "Listwright never downloads, ships or runs any installer, UPG or flasher. It only detects, describes, links and backs up. What follows comes from the mods' own pages and from user reports; none of it has been verified by Listwright on a device.",
+  "device": "Sony NW-A55 (A50 series)",
+  "mods": [
+    {
+      "id": "wampy",
+      "name": "wampy",
+      "author": "unknown321",
+      "link": "https://github.com/unknown321/wampy",
+      "what": "A third-party mod by unknown321 for the NW-A50 series that adds skinnable players and extra audio features on top of the stock firmware.",
+      "does": "Its settings and skins live in a wampy/ folder on the player's storage (config.ini, bookmarks, skins).",
+      "good": [
+        "Winamp skins and cassette/reel-to-reel skins",
+        "volume-table editor",
+        "per-song audio options and EQ/filters",
+        "USB DAC module",
+        "FM radio",
+        "ATRAC region unlock",
+        "works on A50 stock firmware"
+      ],
+      "bad": [
+        "Windows-only installer",
+        "needs the internal storage named WALKMAN and 100 MB free",
+        "three failed boots disable it until config.ini is fixed",
+        "a bad font or oversized skin can crash it",
+        "its files are unavailable in USB mass-storage mode",
+        "licence not clearly stated"
+      ],
+      "detect": { "kind": "folder", "name": "wampy", "label": "the wampy/ folder" },
+      "backup": true
+    },
+    {
+      "id": "walkman-one",
+      "name": "Walkman One",
+      "author": "MrWalkman",
+      "link": "https://mrwalkman.com",
+      "what": "A third-party firmware-level modification for Sony Walkmans (A30/A40/A50 series) by MrWalkman, installed with a Windows installer.",
+      "does": "Changes the player's sound signature and region settings; a StockRevert package plus the Sony update brings the stock firmware back.",
+      "good": [
+        "alternative sound signatures (set in its settings file)",
+        "region change",
+        "a StockRevert package plus the Sony update restores stock",
+        "A30/A40/A50 settings are kept on revert"
+      ],
+      "bad": [
+        "Windows-only installer",
+        "firmware-level change, with a risk if interrupted",
+        "A50 MQA/DSD play silently with Direct Source on",
+        "licence and redistribution terms not published"
+      ],
+      "detect": { "kind": "none", "label": "No file or folder that identifies it is known" }
+    },
+    {
+      "id": "scrobbler",
+      "name": "scrobbler",
+      "author": "unknown321",
+      "link": "https://github.com/unknown321/scrobbler",
+      "what": "A third-party mod by unknown321 that records what you play on the player to a log file.",
+      "does": "Writes .scrobbler.log at the root of the internal storage, in the Audioscrobbler/Rockbox log format; Listwright can send that log to Last.fm (Device page).",
+      "good": [
+        "logs every play on the player",
+        "works on stock and Walkman One",
+        "Listwright can upload the log to Last.fm"
+      ],
+      "bad": [
+        "the player's Beep Settings must be off",
+        "licence not shown"
+      ],
+      "detect": { "kind": "file", "name": ".scrobbler.log", "label": "the .scrobbler.log file" }
+    }
+  ],
+  "firmware": {
+    "title": "Sony firmware",
+    "latest": "1.02",
+    "date": "29 Aug 2019",
+    "text": "The latest official A50-series firmware is 1.02 (29 Aug 2019). This comes from search results and is unverified: check Sony's page.",
+    "warning": "Firmware updates can't be reverted.",
+    "link": "https://www.sony.com/electronics/support/walkman-nw-a-series/nw-a55",
+    "linkLabel": "Sony's NW-A55 support page",
+    "linkNote": "The address has not been checked by Listwright; if it does not open, search for NW-A55 support on Sony's site."
+  }
+}

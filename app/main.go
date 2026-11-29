@@ -29,6 +29,9 @@ func main() {
 		return wr.OpenDirectoryDialog(ctx, wr.OpenDialogOptions{Title: "Choose a folder with your music on this computer"})
 	}
 	app.OpenURL = func(url string) { wr.BrowserOpenURL(ctx, url) }
+	app.PickBackupDir = func() (string, error) {
+		return wr.OpenDirectoryDialog(ctx, wr.OpenDialogOptions{Title: "Choose a folder on this computer for the backup"})
+	}
 	app.Emit = func(event string, data ...any) {
 		if ctx != nil {
 			wr.EventsEmit(ctx, event, data...)

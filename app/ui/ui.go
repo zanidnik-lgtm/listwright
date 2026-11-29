@@ -46,6 +46,8 @@ type App struct {
 
 	sy syncState
 
+	// PickBackupDir opens a folder dialog for a backup on this computer; main sets it.
+	PickBackupDir func() (string, error)
 	// OpenURL opens an address in the browser; main sets it. Nil in tests.
 	OpenURL       func(url string)
 	scrobbleToken string                  // the Last.fm sign-in token waiting for approval

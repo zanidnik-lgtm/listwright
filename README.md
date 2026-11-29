@@ -280,6 +280,22 @@ cd app && wails build      # app/build/bin/Listwright.exe
   (per the mod). Tests use `httptest` only; `LISTWRIGHT_LASTFM_URL` and
   `LISTWRIGHT_LASTFM_AUTH_URL` redirect the two Last.fm addresses.
 
+- **Mods:** one card per mod people run on the A55 (`internal/mods/mods.json`,
+  embedded, easy to edit): **wampy** and the scrobbler by unknown321, and **Walkman
+  One** by MrWalkman. Each shows what it is, what it does, ✓ lines for the key
+  improvements, ✗ lines for the drawbacks and risks, and an *Installed / Not
+  detected* badge. wampy is detected by a `wampy/` folder and the scrobbler by
+  `.scrobbler.log` (or a log Listwright archived) at a storage root; Walkman One
+  shows "Can't detect over USB" because no file that identifies it is known.
+  *Back up wampy settings* copies `wampy/config.ini`, `wampy/bookmarks/` and the
+  *names* of the skins into a new folder on the PC. A "Sony firmware" card
+  quotes the latest A50-series firmware as 1.02 (29 Aug 2019), taken from search
+  results and unverified, links Sony's NW-A55 support page (the address was not
+  checked) and notes that firmware updates can't be reverted. The descriptions
+  come from the mods' pages and user reports; Listwright has not verified them on
+  a device. **Listwright never downloads, ships or runs any installer, UPG or
+  flasher: it only detects, describes, links and backs up.**
+
 - **Language Study:** the 🎓 button next to a track, album or artist in the Library
   and on a manual playlist sends those tracks to `LEARNING/` at the storage root
   (the folder the player's Language Study feature reads; an existing
