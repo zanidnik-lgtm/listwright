@@ -1,5 +1,7 @@
 // Package drive writes playlists onto the player and remembers which files
-// it wrote, so it never overwrites or deletes a playlist it did not make.
+// it wrote, so it never overwrites or deletes a playlist it did not make. It
+// also remembers the music files "Sync music" copied there, which are the only
+// music files Listwright will ever remove.
 package drive
 
 import (
@@ -19,15 +21,31 @@ const ManifestName = ".listwright.json"
 type Drive struct {
 	Root  string
 	owned map[string]string // lower-cased key -> path as written (relative to Root, forward slashes)
+	music map[string]MusicEntry
 }
 
+// MusicEntry records one file that Sync music copied from the PC. Size and MTime
+// are those of the PC file at the time, so the next sync can tell whether it
+// changed; the copy on the player gets its own modification time (the copy time,
+// which the "added" rule field relies on).
+type MusicEntry struct {
+	Path  string `json:"path"`           // relative to the drive root, forward slashes
+	Size  int64  `json:"size"`           // size of the PC file when it was copied
+	MTime int64  `json:"mtime"`          // modification time of the PC file, unix nanoseconds
+	Kind  string `json:"kind,omitempty"` // "audio" or "art"
+	From  string `json:"from,omitempty"` // the PC library folder it came from
+}
+
+// The manifest is read leniently: a file written before "music" existed has no
+// such field, and a program that does not know the field ignores it.
 type manifest struct {
-	Files []string `json:"files"`
+	Files []string     `json:"files"`
+	Music []MusicEntry `json:"music,omitempty"`
 }
 
 // Open reads the manifest at root, if there is one.
 func Open(root string) (*Drive, error) {
-	d := &Drive{Root: root, owned: map[string]string{}}
+	d := &Drive{Root: root, owned: map[string]string{}, music: map[string]MusicEntry{}}
 	data, err := os.ReadFile(filepath.Join(root, ManifestName))
 	if errors.Is(err, os.ErrNotExist) {
 		return d, nil
@@ -41,6 +59,12 @@ func Open(root string) (*Drive, error) {
 	}
 	for _, f := range m.Files {
 		d.owned[key(f)] = clean(f)
+	}
+	for _, e := range m.Music {
+		if musicRel(e.Path) {
+			e.Path = clean(e.Path)
+			d.music[key(e.Path)] = e
+		}
 	}
 	return d, nil
 }
@@ -87,11 +111,32 @@ func (d *Drive) save() error {
 		m.Files = append(m.Files, f)
 	}
 	sort.Strings(m.Files)
-	data, err := json.MarshalIndent(m, "", "  ")
+	for _, e := range d.music {
+		m.Music = append(m.Music, e)
+	}
+	sort.Slice(m.Music, func(i, j int) bool { return m.Music[i].Path < m.Music[j].Path })
+	var data []byte
+	var err error
+	if len(m.Music) > 0 { // a big library: keep the file compact
+		data, err = json.Marshal(m)
+	} else {
+		data, err = json.MarshalIndent(m, "", "  ")
+	}
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(d.Root, ManifestName), data, 0o644)
+	// Write beside the manifest and rename, so a cut cable cannot leave half a file.
+	full := filepath.Join(d.Root, ManifestName)
+	tmp := full + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	if err := os.Rename(tmp, full); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	return nil
 }
 
 func clean(rel string) string { return strings.TrimPrefix(filepath.ToSlash(rel), "/") }
@@ -113,3 +158,79 @@ func (d *Drive) Remove(rel string) error {
 	delete(d.owned, k)
 	return d.save()
 }
+
+// safeRel reports whether rel is a plain path inside the drive: not absolute,
+// no drive letter, no ".." or empty segment.
+func safeRel(rel string) bool {
+	rel = filepath.ToSlash(rel)
+	if rel == "" || strings.HasPrefix(rel, "/") || strings.ContainsAny(rel, ":"+"\\"+"\x00") {
+		return false
+	}
+	for _, seg := range strings.Split(rel, "/") {
+		if seg == "" || strings.TrimRight(seg, " .") == "" {
+			return false
+		}
+	}
+	return true
+}
+
+// musicRel is safeRel plus: the path lies inside the MUSIC folder (any
+// capitalisation). Nothing outside it is ever recorded or removed.
+func musicRel(rel string) bool {
+	if !safeRel(rel) {
+		return false
+	}
+	first, rest, ok := strings.Cut(filepath.ToSlash(rel), "/")
+	return ok && rest != "" && strings.EqualFold(first, "MUSIC")
+}
+
+// Music returns the record of a file Sync music copied to rel.
+func (d *Drive) Music(rel string) (MusicEntry, bool) {
+	e, ok := d.music[key(rel)]
+	return e, ok
+}
+
+// MusicEntries lists every file Sync music copied, sorted by path.
+func (d *Drive) MusicEntries() []MusicEntry {
+	out := make([]MusicEntry, 0, len(d.music))
+	for _, e := range d.music {
+		out = append(out, e)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
+	return out
+}
+
+// RecordMusic notes that Listwright copied the file at e.Path. The change is
+// kept in memory until Flush, so a long copy does not rewrite the manifest for
+// every file. A path that is not inside the drive is refused.
+func (d *Drive) RecordMusic(e MusicEntry) error {
+	if !musicRel(e.Path) {
+		return fmt.Errorf("%q is not a path inside the MUSIC folder", e.Path)
+	}
+	e.Path = clean(e.Path)
+	d.music[key(e.Path)] = e
+	return nil
+}
+
+// RemoveMusic deletes a music file that Sync music copied, and forgets it. A
+// file that is not in the manifest is never touched; a missing file only
+// loses its record. The change reaches the manifest at the next Flush.
+func (d *Drive) RemoveMusic(rel string) error {
+	k := key(rel)
+	e, ok := d.music[k]
+	if !ok {
+		return fmt.Errorf("%s was not copied by listwright; leaving it alone", rel)
+	}
+	if !musicRel(e.Path) {
+		return fmt.Errorf("%s is not a path inside the MUSIC folder", e.Path)
+	}
+	err := os.Remove(filepath.Join(d.Root, filepath.FromSlash(e.Path)))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	delete(d.music, k)
+	return nil
+}
+
+// Flush writes the manifest to the drive.
+func (d *Drive) Flush() error { return d.save() }

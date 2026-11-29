@@ -166,6 +166,35 @@ cd app && wails build      # app/build/bin/Listwright.exe
   ALAC file inside `.m4a` is only found out when it fails to play; the player then
   says so and moves on. Not included: queues, equaliser, gapless, scrobbling.
 
+- **Sync music:** copy your PC music to a storage. In **Settings** choose one or
+  more *PC library folders*; each is mirrored under `MUSIC/` keeping the folders
+  below it (`D:/Music/Radiohead/OK Computer/01.flac` becomes
+  `MUSIC/Radiohead/OK Computer/01.flac`). With several folders, two files that
+  would land on the same path are listed as collisions and the first folder wins.
+  The screen works per storage and shows a plan before anything happens:
+  new files, changed files (same path, different size or modification time),
+  files already there, and files left alone (a file with that name is on the
+  player, Listwright did not copy it, and it differs: never overwritten).
+  - *Copy album art* (on by default): `cover.jpg`, `folder.jpg` and `*.png` that
+    sit in a folder with tracks.
+  - *Remove from the player what is no longer on the PC* (**off** by default):
+    only files Listwright itself copied are ever removed, and only inside
+    `MUSIC/`. Copies are recorded in `.listwright.json` (a new `music` list; older
+    manifests still load). Files you put on the player by hand are never recorded,
+    even when they match, so they can never be removed. Nothing is removed when a
+    library folder is missing or could not be read completely, or when the copy
+    came from a folder that is no longer a library folder.
+  - *Space*: free space is checked first. If the plan does not fit the screen says
+    so and you deselect artists or albums (the first two folders of each path).
+  - *Copying* needs the review and a button press. Progress comes as events with a
+    Cancel button. Each file is written under a temporary name (`.lwpart`), its
+    size checked, then renamed, so a cancel or failure leaves no partial file and
+    the manifest lists exactly the finished files. A copy has its own modification
+    time (the time it arrived), which the `added` rule field relies on.
+  - Afterwards the storage is read again and the screen offers to review and
+    rebuild the playlists.
+  While a sync runs, playlist writes to that storage are refused.
+
 Rules, manual playlists and the chosen format are kept in
 `os.UserConfigDir()/Listwright/` (`rules.json` is the same file the command line
 reads; `settings.json` holds the colour and your Last.fm key and is never
@@ -184,7 +213,8 @@ Bundled fonts (Sora, Instrument Sans, IBM Plex Mono) are under the SIL OFL; see
    imported as copies, not changed).
 4. Check whether the A30/A40/ZX300 behave the same, and the device-model guess
    on real hardware.
-5. Re-run everything with one click after copying new music (Sync).
+5. ~~Copy new music from the PC (Sync music)~~; re-run everything with one
+   click afterwards (today it ends at the playlist review).
 
 ## License
 

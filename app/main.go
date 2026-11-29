@@ -25,6 +25,14 @@ func main() {
 	app.PickDir = func() (string, error) {
 		return wr.OpenDirectoryDialog(ctx, wr.OpenDialogOptions{Title: "Choose the player's drive or a folder with music"})
 	}
+	app.PickLibraryDir = func() (string, error) {
+		return wr.OpenDirectoryDialog(ctx, wr.OpenDialogOptions{Title: "Choose a folder with your music on this computer"})
+	}
+	app.Emit = func(event string, data ...any) {
+		if ctx != nil {
+			wr.EventsEmit(ctx, event, data...)
+		}
+	}
 	err := wails.Run(&options.App{
 		Title:       "Listwright",
 		Width:       1180,

@@ -18,6 +18,10 @@ type Settings struct {
 	DeviceColor string `json:"deviceColor"`         // black, blue, red, green or white
 	DeviceModel string `json:"deviceModel"`         // auto, a55 or zx: which drawing to show
 	LastFMKey   string `json:"lastfmKey,omitempty"` // the person's own Last.fm API key
+
+	// LibraryFolders are the PC folders "Sync music" copies from. Each one is
+	// mirrored under MUSIC/ on the player.
+	LibraryFolders []string `json:"libraryFolders,omitempty"`
 }
 
 // Colours the device drawing offers (Sony's names are not used).
@@ -49,11 +53,32 @@ func (st *Settings) Validate() error {
 	default:
 		return fmt.Errorf("unknown device model %q", st.DeviceModel)
 	}
+	st.LibraryFolders = CleanFolders(st.LibraryFolders)
 	st.LastFMKey = strings.TrimSpace(st.LastFMKey)
 	if strings.ContainsAny(st.LastFMKey, " \t\r\n&=?#/") {
 		return errors.New("the Last.fm key has characters a key never has: copy just the 32-character key")
 	}
 	return nil
+}
+
+// CleanFolders trims and cleans folder paths and drops empty and repeated ones
+// (compared without regard to case, as Windows paths are). A folder that does
+// not exist is kept: an unplugged disk must not make settings.json unreadable.
+func CleanFolders(in []string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, f := range in {
+		f = strings.TrimSpace(f)
+		if f == "" {
+			continue
+		}
+		f = filepath.Clean(f)
+		if k := strings.ToLower(f); !seen[k] {
+			seen[k] = true
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 // LoadSettings reads settings.json; a missing file gives the defaults.

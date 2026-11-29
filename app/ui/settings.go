@@ -11,10 +11,12 @@ type SettingsView struct {
 	LastFMKeySet  bool     `json:"lastfmKeySet"`
 	LastFMKeyTail string   `json:"lastfmKeyTail"`
 	Path          string   `json:"path"`
+	// PC folders that Sync music copies from.
+	LibraryFolders []LibFolder `json:"libraryFolders"`
 }
 
 func settingsView(a *App, st config.Settings) SettingsView {
-	v := SettingsView{DeviceColor: st.DeviceColor, DeviceModel: st.DeviceModel, Colours: config.Colours, LastFMKeySet: st.LastFMKey != "", Path: a.cfg.SettingsPath()}
+	v := SettingsView{DeviceColor: st.DeviceColor, DeviceModel: st.DeviceModel, Colours: config.Colours, LastFMKeySet: st.LastFMKey != "", Path: a.cfg.SettingsPath(), LibraryFolders: libFolders(st)}
 	if n := len(st.LastFMKey); n > 4 {
 		v.LastFMKeyTail = st.LastFMKey[n-4:]
 	}

@@ -59,6 +59,9 @@ func MusicDir(root string) string {
 	return ""
 }
 
+// Space returns the free and total bytes of the drive that holds root.
+func Space(root string) (free, total uint64) { return space(root) }
+
 // Detect inspects every candidate root and keeps the ones with a MUSIC folder.
 func Detect(candidates []string) []Storage {
 	var out []Storage

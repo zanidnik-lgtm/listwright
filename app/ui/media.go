@@ -10,13 +10,17 @@ import (
 )
 
 // allowedRoots are the folders preview audio may be read from: the storages
-// Storages last listed. Storages is cached here because listing walks the
+// Storages last listed, and the configured PC library folders. Storages is cached here because listing walks the
 // drives, and this runs on every range request. The page cannot add to the
 // list: a root only becomes known when the app itself detects or is shown it.
 func (a *App) allowedRoots() []string {
 	a.kmu.Lock()
-	defer a.kmu.Unlock()
-	return append([]string(nil), a.roots...)
+	roots := append([]string(nil), a.roots...)
+	a.kmu.Unlock()
+	if st, err := a.cfg.LoadSettings(); err == nil {
+		roots = append(roots, st.LibraryFolders...)
+	}
+	return roots
 }
 
 // Media is the handler for /media/<id>: the main window mounts it behind the assets.

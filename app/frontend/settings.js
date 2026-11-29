@@ -50,9 +50,25 @@ async function viewSettings(main, live) {
     if (r) showScreen('settings');
   } }, 'Remove key');
 
+  const libs = sv.libraryFolders || [];
+  const pathIn = h('input', { type: 'text', id: 'libpath', placeholder: 'Or type a folder path, e.g. D:/Music', 'aria-label': 'Library folder path', style: 'width:300px' });
+  const addLib = fn => async () => {
+    try { await fn(); showScreen('settings'); } catch (e) { status.textContent = ''; alert(msg(e)); }
+  };
+  const libCard = h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
+    h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'PC library folders'),
+    h('div', { class: 'note', style: 'margin:0' }, 'Sync music copies these folders to the player, keeping the folders below them: D:/Music/Radiohead/OK Computer/01.flac goes to MUSIC/Radiohead/OK Computer/01.flac. Nothing is changed in these folders.'),
+    libs.length ? libs.map(f => h('div', { class: 'pl lib-row', title: f.path },
+      h('span', { class: 'pill' + (f.ok ? '' : ' warn') }, f.ok ? 'Found' : 'Not found'), h('span', { class: 'mono' }, f.path),
+      h('button', { class: 'btn', type: 'button', 'aria-label': 'Remove ' + f.path, onclick: addLib(() => call('RemoveLibraryFolder', f.path)) }, 'Remove')))
+      : h('div', { class: 'note', style: 'margin:0' }, 'No folders yet.'),
+    h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' },
+      h('button', { class: 'btn pri', type: 'button', id: 'libadd', onclick: addLib(() => call('AddLibraryFolder')) }, 'Add folder…'),
+      pathIn, h('button', { class: 'btn', type: 'button', id: 'libaddpath', onclick: addLib(() => { const v = pathIn.value.trim(); if (!v) throw 'Type a folder path first.'; return call('AddLibraryFolderPath', v); }) }, 'Add')));
+
   content.append(h('div', { class: 'two', style: 'grid-template-columns:200px 1fr;height:auto' },
     h('div', { class: 'devcard' }, preview, h('b', { class: 'dn' }, deviceFor(det).name)),
-    h('div', { class: 'col', style: 'gap:22px;max-width:640px' },
+    h('div', { class: 'col', style: 'gap:22px;max-width:640px' }, libCard,
       h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
         h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Player drawing'),
         h('div', { class: 'note', style: 'margin:0' }, detected + ' Listwright guesses the model from the volume label and the small files at the root of the drive; it has not been checked on a real player.'),

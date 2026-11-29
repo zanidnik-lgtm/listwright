@@ -39,6 +39,13 @@ type App struct {
 	libs    map[string]*scanned   // library cache by drive root
 	pending map[string]*plan.Plan // reviewed plans by id
 
+	// Emit sends an event to the window; main sets it. Nil in tests.
+	Emit func(event string, data ...any)
+	// PickLibraryDir opens a folder dialog for a PC library folder; main sets it.
+	PickLibraryDir func() (string, error)
+
+	sy syncState
+
 	kmu   sync.Mutex
 	roots []string // the storage roots Storages last listed: preview audio may be served from them
 	media *media.Server
@@ -232,8 +239,19 @@ func (a *App) ReviewPlan(root string) (*plan.Plan, error) {
 	return p, nil
 }
 
+func (a *App) peek(id string) *plan.Plan {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.pending[id]
+}
+
 // WritePlan writes a plan that ReviewPlan returned, exactly as it was shown.
 func (a *App) WritePlan(id string) (plan.Result, error) {
+	if p := a.peek(id); p != nil {
+		if err := a.writeBlocked(p.Root); err != nil {
+			return plan.Result{}, err
+		}
+	}
 	a.mu.Lock()
 	p := a.pending[id]
 	delete(a.pending, id)
@@ -270,6 +288,9 @@ func (a *App) ProbeVariants(root string) []ProbeVariant { return probeVariants(r
 
 // ProbeWrite writes the probe playlists and the answer sheet to the drive.
 func (a *App) ProbeWrite(root string) (ProbeInfo, error) {
+	if err := a.writeBlocked(root); err != nil {
+		return ProbeInfo{}, err
+	}
 	c, err := a.scan(root, false)
 	if err != nil {
 		return ProbeInfo{}, err
@@ -313,6 +334,9 @@ func (a *App) ProbeSave(root string, results []probe.Result) (probe.Choice, erro
 
 // ProbeRemove deletes the probe files, and only those, from the drive.
 func (a *App) ProbeRemove(root string) ([]string, error) {
+	if err := a.writeBlocked(root); err != nil {
+		return nil, err
+	}
 	d, err := drive.Open(root)
 	if err != nil {
 		return nil, err

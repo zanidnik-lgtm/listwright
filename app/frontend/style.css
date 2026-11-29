@@ -170,3 +170,8 @@ textarea{width:100%;background:var(--inset);border:1px solid var(--line);border-
 #pl-seek{flex:1;min-width:80px;accent-color:var(--led)}
 .pl-vol{display:flex;align-items:center;gap:6px;flex:none}.pl-vol input{width:80px;accent-color:var(--led)}
 .pl-from{font-size:12px;color:var(--ink2);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* sync music */
+.opt{display:flex;gap:10px;cursor:pointer}.opt input{margin-top:3px}.opt small{display:block;color:var(--ink2)}
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px}
+.cnt{display:flex;flex-direction:column;gap:4px}.cnt b{font:400 30px/1.1 var(--f-disp)}
