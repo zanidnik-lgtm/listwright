@@ -90,7 +90,10 @@ async function viewSettings(main, live) {
       onlineCard,
       h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
         h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Last.fm'),
-        h('div', { class: 'note', style: 'margin:0' }, 'Only the From your taste screen uses this, and only if you choose the Last.fm engine. Make a free key at last.fm/api and paste it here. Listwright ships none. The key is kept in ' + sv.path + ' on this computer, and only artist names are ever sent to Last.fm.'),
+        h('div', { class: 'note', style: 'margin:0' }, 'Only the From your taste screen uses this, and only if you choose the Last.fm engine. Make a free key at last.fm/api and paste it here. Listwright ships none. The key is stored in your Listwright settings folder on this computer, and only artist names are ever sent to Last.fm.'),
+        h('div', null, h('button', { class: 'btn', type: 'button', id: 'openfolder', onclick: async () => {
+          try { await call('OpenSettingsFolder'); } catch (e) { status.textContent = ''; alert(msg(e)); }
+        } }, 'Open folder')),
         h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, keyIn, keyBtn, clearBtn, keyState)))));
   drawn();
 }

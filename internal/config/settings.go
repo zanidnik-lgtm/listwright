@@ -96,10 +96,10 @@ func (s Store) LoadSettings() (Settings, error) {
 		return st, err
 	}
 	if err := json.Unmarshal(data, &st); err != nil {
-		return DefaultSettings(), fmt.Errorf("%s: %w", s.SettingsPath(), err)
+		return DefaultSettings(), fmt.Errorf("settings.json: %w", err)
 	}
 	if err := st.Validate(); err != nil {
-		return DefaultSettings(), fmt.Errorf("%s: %w", s.SettingsPath(), err)
+		return DefaultSettings(), fmt.Errorf("settings.json: %w", err)
 	}
 	return st, nil
 }

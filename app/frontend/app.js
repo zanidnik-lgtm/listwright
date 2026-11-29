@@ -455,7 +455,7 @@ async function viewSmart(main, live) {
   form();
   const rv = await call('Rules');
   state.rulesPath = rv.path;
-  if (!status.textContent) status.textContent = 'Rules file: ' + rv.path;
+  if (!status.textContent) status.textContent = 'Rules saved in your Listwright settings folder.';
 }
 
 // normalize turns the form's rule into the file format (see examples/rules.json).
