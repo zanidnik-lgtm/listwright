@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/zanidnik-lgtm/listwright/internal/config"
+	"github.com/zanidnik-lgtm/listwright/internal/extras"
 	musicsync "github.com/zanidnik-lgtm/listwright/internal/sync"
 )
 
@@ -20,6 +21,10 @@ type syncState struct {
 	pending map[string]*musicsync.Plan
 	job     *syncJob
 	last    SyncStatus
+
+	// "Lyrics & art" shares the job slot with the sync: only one writer at a time.
+	exPending map[string]*extras.Plan
+	exLast    ExtrasStatus
 }
 
 type syncJob struct {
@@ -34,6 +39,9 @@ type SyncStatus struct {
 	Progress musicsync.Progress `json:"progress"`
 	Result   *musicsync.Result  `json:"result,omitempty"`
 	Error    string             `json:"error,omitempty"`
+	// Lyrics are fetched after the copy when the person asked for it.
+	Extras       extras.Progress `json:"extras"`
+	ExtrasResult *extras.Result  `json:"extrasResult,omitempty"`
 }
 
 func (a *App) emit(event string, data ...any) {
@@ -185,7 +193,14 @@ func (a *App) SyncPlan(root string, in SyncIn) (*SyncPlanView, error) {
 // SyncStart runs a plan that SyncPlan returned and the person confirmed. It
 // returns at once; progress arrives as "sync:progress" events and the end as
 // "sync:done" (SyncStatus answers the same questions).
-func (a *App) SyncStart(id string) error {
+func (a *App) SyncStart(id string) error { return a.SyncStartWith(id, ExtrasRun{}) }
+
+// SyncStartWith is SyncStart plus the optional step after the copy: fetch
+// missing lyrics for the albums that were just copied.
+func (a *App) SyncStartWith(id string, ex ExtrasRun) error {
+	if ex.Lyrics && !a.onlineOn() {
+		return errOffSwitch
+	}
 	a.sy.mu.Lock()
 	if a.sy.job != nil {
 		a.sy.mu.Unlock()
@@ -216,6 +231,7 @@ func (a *App) SyncStart(id string) error {
 		a.sy.mu.Unlock()
 		a.emit("sync:progress", s)
 	}
+	dirs := albumDirs(p)
 	go func() {
 		res, err := p.Run(ctx, func(pr musicsync.Progress) {
 			set(SyncStatus{Phase: pr.Phase, Root: p.Root, Progress: pr})
@@ -223,6 +239,20 @@ func (a *App) SyncStart(id string) error {
 		final := SyncStatus{Phase: "rescan", Root: p.Root, Result: &res}
 		if err != nil {
 			final.Error = err.Error()
+		}
+		if ex.Lyrics && err == nil && !res.Cancelled && !res.NoSpace && len(dirs) > 0 {
+			xp, serr := extras.Scan(ctx, p.Root, extras.Options{Lyrics: true, Dirs: dirs})
+			if serr != nil {
+				final.Error = "lyrics: " + serr.Error()
+			} else {
+				xr := xp.Run(ctx, a.extraClients(), func(pr extras.Progress) {
+					set(SyncStatus{Phase: "lyrics", Root: p.Root, Result: &res, Extras: pr})
+				})
+				final.ExtrasResult = &xr
+				if xr.Error != "" && final.Error == "" {
+					final.Error = "lyrics: " + xr.Error
+				}
+			}
 		}
 		set(final)
 		// The tracks on the player changed: read them again, and drop plans made before.

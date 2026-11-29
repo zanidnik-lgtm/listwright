@@ -19,9 +19,10 @@ const ManifestName = ".listwright.json"
 
 // Drive is the player's storage, mounted at Root.
 type Drive struct {
-	Root  string
-	owned map[string]string // lower-cased key -> path as written (relative to Root, forward slashes)
-	music map[string]MusicEntry
+	Root    string
+	owned   map[string]string // lower-cased key -> path as written (relative to Root, forward slashes)
+	music   map[string]MusicEntry
+	fetched map[string]FetchedEntry
 }
 
 // MusicEntry records one file that Sync music copied from the PC. Size and MTime
@@ -36,16 +37,28 @@ type MusicEntry struct {
 	From  string `json:"from,omitempty"` // the PC library folder it came from
 }
 
+// FetchedEntry records a file Listwright downloaded next to the music: a .lrc
+// of lyrics or a cover.jpg. Only a file recorded here may ever be replaced.
+type FetchedEntry struct {
+	Path   string `json:"path"`             // relative to the root, forward slashes
+	Kind   string `json:"kind"`             // "lyrics" or "cover"
+	Source string `json:"source,omitempty"` // "lrclib" or "musicbrainz"
+	Size   int64  `json:"size"`
+}
+
 // The manifest is read leniently: a file written before "music" existed has no
 // such field, and a program that does not know the field ignores it.
 type manifest struct {
 	Files []string     `json:"files"`
 	Music []MusicEntry `json:"music,omitempty"`
+	// Fetched lists lyrics and covers downloaded by the "Lyrics & art" feature.
+	// Older versions ignore the field; a manifest without it reads as empty.
+	Fetched []FetchedEntry `json:"fetched,omitempty"`
 }
 
 // Open reads the manifest at root, if there is one.
 func Open(root string) (*Drive, error) {
-	d := &Drive{Root: root, owned: map[string]string{}, music: map[string]MusicEntry{}}
+	d := &Drive{Root: root, owned: map[string]string{}, music: map[string]MusicEntry{}, fetched: map[string]FetchedEntry{}}
 	data, err := os.ReadFile(filepath.Join(root, ManifestName))
 	if errors.Is(err, os.ErrNotExist) {
 		return d, nil
@@ -64,6 +77,12 @@ func Open(root string) (*Drive, error) {
 		if musicRel(e.Path) {
 			e.Path = clean(e.Path)
 			d.music[key(e.Path)] = e
+		}
+	}
+	for _, e := range m.Fetched {
+		if safeRel(e.Path) {
+			e.Path = clean(e.Path)
+			d.fetched[key(e.Path)] = e
 		}
 	}
 	return d, nil
@@ -115,9 +134,13 @@ func (d *Drive) save() error {
 		m.Music = append(m.Music, e)
 	}
 	sort.Slice(m.Music, func(i, j int) bool { return m.Music[i].Path < m.Music[j].Path })
+	for _, e := range d.fetched {
+		m.Fetched = append(m.Fetched, e)
+	}
+	sort.Slice(m.Fetched, func(i, j int) bool { return m.Fetched[i].Path < m.Fetched[j].Path })
 	var data []byte
 	var err error
-	if len(m.Music) > 0 { // a big library: keep the file compact
+	if len(m.Music) > 0 || len(m.Fetched) > 0 { // a big library: keep the file compact
 		data, err = json.Marshal(m)
 	} else {
 		data, err = json.MarshalIndent(m, "", "  ")
@@ -234,3 +257,50 @@ func (d *Drive) RemoveMusic(rel string) error {
 
 // Flush writes the manifest to the drive.
 func (d *Drive) Flush() error { return d.save() }
+
+// ErrNotOurs is returned when a download would replace a file Listwright did not write.
+var ErrNotOurs = errors.New("a file is already there that Listwright did not write")
+
+// Fetched returns the record of a downloaded file at rel.
+func (d *Drive) Fetched(rel string) (FetchedEntry, bool) {
+	e, ok := d.fetched[key(rel)]
+	return e, ok
+}
+
+// WriteFetched adds a downloaded file (lyrics or a cover) at rel. It never
+// replaces a file Listwright did not write: if rel exists and is not in the
+// record, it returns ErrNotOurs and touches nothing. A file recorded earlier
+// may be replaced. The file is written under a temporary name and renamed, and
+// the record reaches the manifest at the next Flush.
+func (d *Drive) WriteFetched(rel string, data []byte, kind, source string) error {
+	if !safeRel(rel) {
+		return fmt.Errorf("%q is not a path inside the storage", rel)
+	}
+	rel = clean(rel)
+	full := filepath.Join(d.Root, filepath.FromSlash(rel))
+	if _, err := os.Lstat(full); err == nil {
+		if _, ours := d.fetched[key(rel)]; !ours {
+			return ErrNotOurs
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	tmp := full + ".lwpart"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	if _, ours := d.fetched[key(rel)]; !ours {
+		// Recheck: rename would replace a file somebody created since the first look.
+		if _, err := os.Lstat(full); err == nil {
+			os.Remove(tmp)
+			return ErrNotOurs
+		}
+	}
+	if err := os.Rename(tmp, full); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	d.fetched[key(rel)] = FetchedEntry{Path: rel, Kind: kind, Source: source, Size: int64(len(data))}
+	return nil
+}

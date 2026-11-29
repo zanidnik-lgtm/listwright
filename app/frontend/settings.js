@@ -50,6 +50,18 @@ async function viewSettings(main, live) {
     if (r) showScreen('settings');
   } }, 'Remove key');
 
+  const onlineBox = h('input', { type: 'checkbox', id: 'online', checked: !!sv.onlineLookups, onchange: async e => {
+    const r = await save({ onlineLookups: e.target.checked }, e.target.checked ? 'Online lookups are on.' : 'Online lookups are off.');
+    if (!r) e.target.checked = !e.target.checked;
+    else onlineNote.textContent = r.onlineLookups ? 'On: Lyrics & art may ask LRCLIB when you press Fetch.' : 'Off: nothing is sent anywhere.';
+  } });
+  const onlineNote = h('div', { class: 'note', style: 'margin:0', id: 'online-note' }, sv.onlineLookups ? 'On: Lyrics & art may ask LRCLIB when you press Fetch.' : 'Off: nothing is sent anywhere.');
+  const onlineCard = h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px', id: 'online-card' },
+    h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Online lookups'),
+    h('label', { class: 'opt' }, onlineBox, h('span', null, h('b', null, 'Allow Lyrics & art to look things up online'),
+      h('small', null, 'Off by default. ' + PRIVACY_TEXT))),
+    onlineNote);
+
   const libs = sv.libraryFolders || [];
   const pathIn = h('input', { type: 'text', id: 'libpath', placeholder: 'Or type a folder path, e.g. D:/Music', 'aria-label': 'Library folder path', style: 'width:300px' });
   const addLib = fn => async () => {
@@ -75,6 +87,7 @@ async function viewSettings(main, live) {
         h('div', { class: 'field' }, h('label', { class: 'label', for: 'dmodel' }, 'Drawing'), modelSel),
         h('div', { class: 'field' }, h('span', { class: 'label' }, 'Colour'), swatches,
           h('div', { class: 'note', style: 'margin:0' }, 'The ZX300-style drawing only comes in black and silver: any colour but black shows silver.'))),
+      onlineCard,
       h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
         h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Last.fm'),
         h('div', { class: 'note', style: 'margin:0' }, 'Only the From your taste screen uses this, and only if you choose the Last.fm engine. Make a free key at last.fm/api and paste it here. Listwright ships none. The key is kept in ' + sv.path + ' on this computer, and only artist names are ever sent to Last.fm.'),

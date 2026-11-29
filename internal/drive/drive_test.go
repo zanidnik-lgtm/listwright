@@ -2,6 +2,7 @@ package drive
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -189,5 +190,63 @@ func TestMusicPathsOutsideTheDriveAreRefused(t *testing.T) {
 	}
 	if _, err := os.Stat(outside); err != nil {
 		t.Fatal("file outside the drive was deleted")
+	}
+}
+
+func TestFetchedFilesAreAddedNeverOverwrittenUnlessOurs(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, "Album"), 0o755)
+	mine := filepath.Join(root, "Album", "01.lrc")
+	os.WriteFile(mine, []byte("the user's own"), 0o644)
+
+	d, _ := Open(root)
+	if err := d.WriteFetched("Album/01.lrc", []byte("downloaded"), "lyrics", "lrclib"); !errors.Is(err, ErrNotOurs) {
+		t.Fatalf("overwrote a file Listwright did not write: %v", err)
+	}
+	if b, _ := os.ReadFile(mine); string(b) != "the user's own" {
+		t.Fatalf("file changed: %q", b)
+	}
+	if err := d.WriteFetched("Album/02.lrc", []byte("a"), "lyrics", "lrclib"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	// The record survives a reopen, so a later run may replace its own file but not the user's.
+	d, _ = Open(root)
+	if e, ok := d.Fetched("album/02.LRC"); !ok || e.Kind != "lyrics" || e.Source != "lrclib" || e.Size != 1 {
+		t.Fatalf("record lost: %+v %v", e, ok)
+	}
+	if err := d.WriteFetched("Album/02.lrc", []byte("bb"), "lyrics", "lrclib"); err != nil {
+		t.Fatalf("could not replace own file: %v", err)
+	}
+	if err := d.WriteFetched("Album/01.lrc", []byte("x"), "lyrics", "lrclib"); !errors.Is(err, ErrNotOurs) {
+		t.Fatalf("still refuses the user's file: %v", err)
+	}
+	for _, bad := range []string{"../x.lrc", "/abs.lrc", "C:/x.lrc", "a//b.lrc", ""} {
+		if err := d.WriteFetched(bad, []byte("x"), "lyrics", "lrclib"); err == nil {
+			t.Fatalf("%q accepted", bad)
+		}
+	}
+	if leftovers, _ := filepath.Glob(filepath.Join(root, "Album", "*.lwpart")); len(leftovers) != 0 {
+		t.Fatalf("temporary files left: %v", leftovers)
+	}
+}
+
+func TestManifestWithoutFetchedStillReadsAndOldReadersIgnoreTheField(t *testing.T) {
+	root := t.TempDir()
+	os.WriteFile(filepath.Join(root, ManifestName), []byte(`{"files":["MUSIC/a.m3u8"]}`), 0o644)
+	d, err := Open(root)
+	if err != nil || !d.Owns("MUSIC/a.m3u8") {
+		t.Fatalf("old manifest: %v", err)
+	}
+	d.WriteFetched("MUSIC/x/01.lrc", []byte("l"), "lyrics", "lrclib")
+	d.Flush()
+	data, _ := os.ReadFile(filepath.Join(root, ManifestName))
+	var old struct {
+		Files []string `json:"files"`
+	}
+	if json.Unmarshal(data, &old) != nil || len(old.Files) != 1 {
+		t.Fatalf("a reader that does not know the field must still read the manifest: %s", data)
 	}
 }

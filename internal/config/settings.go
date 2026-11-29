@@ -22,6 +22,10 @@ type Settings struct {
 	// LibraryFolders are the PC folders "Sync music" copies from. Each one is
 	// mirrored under MUSIC/ on the player.
 	LibraryFolders []string `json:"libraryFolders,omitempty"`
+	// OnlineLookups lets "Lyrics & art" ask LRCLIB, MusicBrainz and the Cover
+	// Art Archive. Off until the person turns it on: nothing leaves the
+	// computer before that.
+	OnlineLookups bool `json:"onlineLookups,omitempty"`
 }
 
 // Colours the device drawing offers (Sony's names are not used).

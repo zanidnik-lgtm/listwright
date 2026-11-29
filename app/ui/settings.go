@@ -13,10 +13,12 @@ type SettingsView struct {
 	Path          string   `json:"path"`
 	// PC folders that Sync music copies from.
 	LibraryFolders []LibFolder `json:"libraryFolders"`
+	// OnlineLookups is the switch for lyrics and cover art lookups.
+	OnlineLookups bool `json:"onlineLookups"`
 }
 
 func settingsView(a *App, st config.Settings) SettingsView {
-	v := SettingsView{DeviceColor: st.DeviceColor, DeviceModel: st.DeviceModel, Colours: config.Colours, LastFMKeySet: st.LastFMKey != "", Path: a.cfg.SettingsPath(), LibraryFolders: libFolders(st)}
+	v := SettingsView{DeviceColor: st.DeviceColor, DeviceModel: st.DeviceModel, Colours: config.Colours, LastFMKeySet: st.LastFMKey != "", Path: a.cfg.SettingsPath(), LibraryFolders: libFolders(st), OnlineLookups: st.OnlineLookups}
 	if n := len(st.LastFMKey); n > 4 {
 		v.LastFMKeyTail = st.LastFMKey[n-4:]
 	}
@@ -38,6 +40,7 @@ type SettingsIn struct {
 	DeviceModel    string  `json:"deviceModel"`
 	LastFMKey      *string `json:"lastfmKey"`
 	ClearLastFMKey bool    `json:"clearLastfmKey"`
+	OnlineLookups  *bool   `json:"onlineLookups"` // nil keeps the saved choice
 }
 
 // SaveSettings validates and saves the preferences.
@@ -53,6 +56,9 @@ func (a *App) SaveSettings(in SettingsIn) (SettingsView, error) {
 		st.LastFMKey = ""
 	} else if in.LastFMKey != nil {
 		st.LastFMKey = *in.LastFMKey
+	}
+	if in.OnlineLookups != nil {
+		st.OnlineLookups = *in.OnlineLookups
 	}
 	if err := a.cfg.SaveSettings(st); err != nil {
 		return SettingsView{}, err

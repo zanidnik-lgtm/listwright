@@ -4,7 +4,7 @@
 // file draws the review, asks for confirmation, and shows progress. Nothing is
 // copied until "Copy" is pressed, and nothing is removed unless the option is on.
 
-const syncUI = { opts: { art: true, remove: false }, exclude: new Set(), root: '', plan: null, status: null, onStatus: null, hooked: false };
+const syncUI = { opts: { art: true, remove: false, lyrics: false }, exclude: new Set(), root: '', plan: null, status: null, onStatus: null, hooked: false };
 
 function syncSize(n) {
   n = Number(n || 0);
@@ -33,7 +33,7 @@ async function viewSync(main, live) {
   if (syncUI.root !== state.root) { syncUI.root = state.root; syncUI.exclude = new Set(); syncUI.plan = null; }
   const st = await call('SyncStatus');
   if (!live()) return;
-  if (st.phase === 'copy' || st.phase === 'remove' || st.phase === 'rescan') return syncRunning(main, content, live, st);
+  if (st.phase === 'copy' || st.phase === 'remove' || st.phase === 'lyrics' || st.phase === 'rescan') return syncRunning(main, content, live, st);
   if (st.phase === 'done' && syncUI.showDone && st.root.toLowerCase() === state.root.toLowerCase()) return syncDone(content, st);
   return syncPlan(main, content, live, false);
 }
@@ -70,11 +70,17 @@ async function syncPlan(main, content, live, rescan) {
   // Options.
   const art = h('input', { type: 'checkbox', id: 'sy-art', checked: syncUI.opts.art, onchange: e => { syncUI.opts.art = e.target.checked; redo(); } });
   const rem = h('input', { type: 'checkbox', id: 'sy-rem', checked: syncUI.opts.remove, onchange: e => { syncUI.opts.remove = e.target.checked; redo(); } });
+  const online = !!(state.settings && state.settings.onlineLookups);
+  const lyr = h('input', { type: 'checkbox', id: 'sy-lyrics', checked: online && syncUI.opts.lyrics, disabled: !online, onchange: e => { syncUI.opts.lyrics = e.target.checked; } });
   const options = h('div', { class: 'card', style: 'padding:14px;display:flex;flex-direction:column;gap:10px' }, h('span', { class: 'label' }, 'Options'),
     h('label', { class: 'opt' }, art, h('span', null, h('b', null, 'Copy album art'), h('small', null, 'cover.jpg, folder.jpg and *.png that sit next to the tracks.'))),
     h('label', { class: 'opt' }, rem, h('span', null, h('b', null, 'Remove from the player what is no longer on the PC'),
       h('small', null, 'Off by default. Only files Listwright itself copied are ever removed, and only inside ' + p.musicDir + '/. Music you put on the player by hand is never touched.' +
         (p.removable ? ' Right now ' + p.removable + ' copied file' + (p.removable === 1 ? ' is' : 's are') + ' gone from the PC.' : '')))),
+    h('label', { class: 'opt' }, lyr, h('span', null, h('b', null, 'Fetch missing lyrics for the albums being synced'),
+      h('small', null, 'Off by default. After the copy, adds a .lrc next to each new track on the player (never the PC folders, never audio). ' + PRIVACY_TEXT))),
+    online ? null : h('div', { class: 'note', style: 'margin:0', id: 'sy-offline' }, 'Online lookups are off, so this is unavailable. ',
+      h('button', { class: 'btn', type: 'button', onclick: () => showScreen('settings') }, 'Open Settings')),
     p.removeBlocked ? h('div', { class: 'warnbox', role: 'alert' }, h('span', { class: 'led warn', style: 'margin-top:6px' }), h('div', null, 'Nothing will be removed: ' + p.removeBlocked + '.')) : null,
     p.orphaned ? h('div', { class: 'note', style: 'margin:0' }, p.orphaned + ' file' + (p.orphaned === 1 ? '' : 's') + ' Listwright copied came from a folder that is no longer a library folder; they are left alone.') : null);
 
@@ -139,7 +145,7 @@ async function syncPlan(main, content, live, rescan) {
   go.addEventListener('click', async () => {
     if (p.remove && !confirm('Remove ' + p.remove + ' file' + (p.remove === 1 ? '' : 's') + ' from the player? They are files Listwright copied that are no longer in your PC folders.')) return;
     go.disabled = true;
-    try { await call('SyncStart', p.id); syncUI.showDone = false; showScreen('sync'); }
+    try { await call('SyncStartWith', p.id, { lyrics: online && syncUI.opts.lyrics }); syncUI.showDone = false; showScreen('sync'); }
     catch (e) { go.disabled = false; status.textContent = msg(e); }
   });
   const rescanBtn = h('button', { class: 'btn', type: 'button', onclick: () => syncPlan(main, content, live, true) }, 'Read the PC folders again');
@@ -165,6 +171,14 @@ function syncRunning(main, content, live, st) {
     if (!live()) { syncUI.onStatus = null; return; }
     if (s.phase === 'done') { syncUI.onStatus = null; syncUI.showDone = true; clearInterval(poll); refreshStorages().then(() => live() && showScreen('sync')); return; }
     const pr = s.progress || {};
+    if (s.phase === 'lyrics') {
+      const ex = s.extras || {};
+      title.textContent = 'Fetching lyrics…';
+      bar.style.width = (ex.total ? Math.round(100 * ex.done / ex.total) : 0) + '%';
+      sub.textContent = fmt(ex.done) + ' of ' + fmt(ex.total) + ' tracks · the copy is finished';
+      detail.textContent = ex.current || '';
+      return;
+    }
     if (s.phase === 'rescan') { title.textContent = 'Reading the player again…'; sub.textContent = ''; detail.textContent = ''; bar.style.width = '100%'; cancel.disabled = true; return; }
     title.textContent = s.phase === 'remove' ? 'Removing files that are gone from the PC…' : 'Copying…';
     const pct = pr.bytesTotal ? Math.round(100 * pr.bytesDone / pr.bytesTotal) : (pr.filesTotal ? Math.round(100 * pr.filesDone / pr.filesTotal) : 0);
@@ -193,6 +207,7 @@ function syncDone(content, st) {
       r.bytes ? h('div', { class: 'note', style: 'margin:0' }, syncSize(r.bytes) + ' written.') : null,
       r.cancelled ? h('div', { class: 'note', style: 'margin:0' }, 'No partial file was left on the player, and the record of what Listwright copied matches what is there.') : null,
       st.error ? h('div', { class: 'err' }, st.error) : null,
+      st.extrasResult ? h('div', { id: 'sy-extras' }, h('span', { class: 'label' }, 'Lyrics'), extrasResult(st.extrasResult)) : null,
       r.errors && r.errors.length ? h('div', { class: 'err' }, r.errors.slice(0, 8).map(x => h('div', null, x)), r.errors.length > 8 ? h('div', null, '…') : null) : null,
       h('div', { class: 'note', style: 'margin:0' }, 'The player’s library has been read again. Playlists only list files that exist, so rebuild them now.'),
       h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' },

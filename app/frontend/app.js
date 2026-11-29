@@ -89,6 +89,7 @@ const SCREENS = [
   ['manual', 'Manual playlists'],
   ['taste', 'From your taste'],
   ['sync', 'Sync music'],
+  ['extras', 'Lyrics & art'],
   ['write', 'Write to player'],
   ['probe', 'Format probe'],
   ['settings', 'Settings'],
@@ -120,7 +121,7 @@ function showScreen(screen) {
   const main = document.getElementById('main');
   const my = ++renderId;
   main.replaceChildren();
-  const fn = { device: viewDevice, library: viewLibrary, smart: viewSmart, manual: viewManual, taste: viewTaste, sync: viewSync, write: viewWrite, probe: viewProbe, settings: viewSettings }[screen];
+  const fn = { device: viewDevice, library: viewLibrary, smart: viewSmart, manual: viewManual, taste: viewTaste, sync: viewSync, extras: viewExtras, write: viewWrite, probe: viewProbe, settings: viewSettings }[screen];
   fn(main, () => my === renderId).catch(e => {
     if (my === renderId) main.replaceChildren(h('div', { class: 'content' }, h('div', { class: 'err', role: 'alert' }, msg(e))));
   });

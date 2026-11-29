@@ -195,6 +195,36 @@ cd app && wails build      # app/build/bin/Listwright.exe
     rebuild the playlists.
   While a sync runs, playlist writes to that storage are refused.
 
+- **Lyrics & art:** adds files *next to* the music; it never modifies, re-tags
+  or deletes an audio file, and there is no AI model anywhere. Works on a
+  storage or on a PC library folder, picked at the top of the screen.
+  - *Online lookups* are **off** until you turn them on in **Settings**. Only the
+    artist, album and track names, plus the track's length when it can be read
+    (FLAC and M4A/MP4; MP3 lengths are not read), are sent. No audio, files, paths
+    or account. The `User-Agent` is `Listwright/<version>
+    (https://github.com/zanidnik-lgtm/listwright)`.
+  - *Lyrics* come from [LRCLIB](https://lrclib.net) (public, no key):
+    `/api/get` with the length when known, else `/api/search`. A search hit counts
+    only if artist and title match after accent folding, within a few seconds of
+    the length; without a length only a single, unambiguous match is taken.
+    Synced lyrics are preferred over plain text; instrumental tracks get nothing.
+    Written as `<track name>.lrc`, UTF-8 without a BOM, beside the track.
+  - The screen shows the plan first (tracks without lyrics, from tags only, nothing
+    sent), then runs with progress and Cancel, then lists the result: added, not
+    found, skipped (instrumental, ambiguous, a `.lrc` that is not Listwright's),
+    with the reason for each. Cancel keeps what was already written and recorded.
+  - A `.lrc` that already exists is never replaced unless Listwright wrote it:
+    what it writes is recorded in the `fetched` list of `.listwright.json` at the
+    root it worked in (the player's root, or the library folder's root; older
+    manifests still load, older programs ignore the list).
+  - *Sync music* has an option, off by default, to fetch missing lyrics for the
+    albums it just copied (on the player only).
+  - Every answer, "not found" included, is cached under the user cache directory
+    (`Listwright/online`) for about 30 days, so re-runs cost no requests.
+  - Testing: `LISTWRIGHT_LRCLIB_URL` points the lyrics client at another server
+    and `LISTWRIGHT_CACHE_DIR` moves the cache; the tests use local fake servers
+    and make no real network calls.
+
 Rules, manual playlists and the chosen format are kept in
 `os.UserConfigDir()/Listwright/` (`rules.json` is the same file the command line
 reads; `settings.json` holds the colour and your Last.fm key and is never
