@@ -68,7 +68,8 @@ async function viewSettings(main, live) {
   const syncCard = h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px', id: 'sync-card' },
     h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Sync defaults'),
     syncBox('syncdef-rem', 'syncRemove', !!sv.syncRemove, 'Remove from the player what is no longer on the PC', 'Off is the safe choice. This is only the starting choice on the Sync music screen.'),
-    syncBox('syncdef-art', 'syncArt', sv.syncArt !== false, 'Copy album art', 'The starting choice on the Sync music screen.'));
+    syncBox('syncdef-art', 'syncArt', sv.syncArt !== false, 'Copy album art', 'The starting choice on the Sync music screen.'),
+    syncBox('syncdef-embed', 'embedArt', sv.embedArt !== false, 'Embed cover art in copies on the player (A55 shows embedded art only)', 'On by default. Users report that the A55 ignores cover.jpg and folder.jpg and shows only art inside the file, as baseline JPEG or non-interlaced PNG; this is not confirmed by Sony. Only the copies on the player are changed, never the PC files.'));
   const setupCard = h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px', id: 'setup-card' },
     h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'First-run setup'),
     h('div', { class: 'note', style: 'margin:0' }, 'The short guide that opens on first launch: your player, your music folders, and the online services.'),

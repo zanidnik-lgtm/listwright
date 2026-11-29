@@ -4,7 +4,7 @@
 // file draws the review, asks for confirmation, and shows progress. Nothing is
 // copied until "Copy" is pressed, and nothing is removed unless the option is on.
 
-const syncUI = { seeded: false, opts: { art: true, remove: false, lyrics: false, cover: false }, exclude: new Set(), root: '', plan: null, status: null, onStatus: null, hooked: false };
+const syncUI = { seeded: false, opts: { art: true, embed: true, remove: false, lyrics: false, cover: false }, exclude: new Set(), root: '', plan: null, status: null, onStatus: null, hooked: false };
 
 function syncSize(n) {
   n = Number(n || 0);
@@ -30,6 +30,7 @@ async function viewSync(main, live) {
   if (!syncUI.seeded && state.settings) {
     syncUI.opts.art = state.settings.syncArt !== false;
     syncUI.opts.remove = !!state.settings.syncRemove;
+    syncUI.opts.embed = state.settings.embedArt !== false;
     syncUI.seeded = true;
   }
   const c = current();
@@ -48,7 +49,7 @@ async function syncPlan(main, content, live, rescan) {
   content.replaceChildren(busy(rescan ? 'Reading your PC folders again' : 'Comparing your PC folders with the player. A big library takes a minute.'));
   let p;
   try {
-    p = await call('SyncPlan', state.root, { art: syncUI.opts.art, remove: syncUI.opts.remove, exclude: [...syncUI.exclude], rescan });
+    p = await call('SyncPlan', state.root, { art: syncUI.opts.art, embed: syncUI.opts.embed, remove: syncUI.opts.remove, exclude: [...syncUI.exclude], rescan });
   } catch (e) {
     if (!live()) return;
     content.replaceChildren(h('div', { class: 'err', role: 'alert' }, msg(e)),
@@ -75,12 +76,16 @@ async function syncPlan(main, content, live, rescan) {
 
   // Options.
   const art = h('input', { type: 'checkbox', id: 'sy-art', checked: syncUI.opts.art, onchange: e => { syncUI.opts.art = e.target.checked; redo(); } });
+  const emb = h('input', { type: 'checkbox', id: 'sy-embed', checked: syncUI.opts.embed, onchange: e => { syncUI.opts.embed = e.target.checked; redo(); } });
   const rem = h('input', { type: 'checkbox', id: 'sy-rem', checked: syncUI.opts.remove, onchange: e => { syncUI.opts.remove = e.target.checked; redo(); } });
   const online = !!(state.settings && state.settings.onlineLookups);
   const lyr = h('input', { type: 'checkbox', id: 'sy-lyrics', checked: online && syncUI.opts.lyrics, disabled: !online, onchange: e => { syncUI.opts.lyrics = e.target.checked; } });
   const cov = h('input', { type: 'checkbox', id: 'sy-cover', checked: online && syncUI.opts.cover, disabled: !online, onchange: e => { syncUI.opts.cover = e.target.checked; } });
   const options = h('div', { class: 'card', style: 'padding:14px;display:flex;flex-direction:column;gap:10px' }, h('span', { class: 'label' }, 'Options'),
     h('label', { class: 'opt' }, art, h('span', null, h('b', null, 'Copy album art'), h('small', null, 'cover.jpg, folder.jpg and *.png that sit next to the tracks.'))),
+    h('label', { class: 'opt' }, emb, h('span', null, h('b', null, 'Embed cover art in copies on the player (A55 shows embedded art only)'),
+      h('small', null, 'Reported by A55 users, not confirmed by Sony: the player ignores cover.jpg and shows only art inside the file, as baseline JPEG or non-interlaced PNG (progressive JPEG does not show). For a track without usable art, whose album folder has a cover, Listwright puts a baseline JPEG (600 px at most) into the COPY on the player (FLAC, MP3, M4A). Your PC files are never changed, and only files Listwright copied are ever rewritten.' +
+        (p.options.embed ? ' ' + p.embedTracks + ' track' + (p.embedTracks === 1 ? '' : 's') + ' in this plan have a cover to embed (up to ' + syncSize(p.embedBytes) + ' extra).' : '')))),
     h('label', { class: 'opt' }, rem, h('span', null, h('b', null, 'Remove from the player what is no longer on the PC'),
       h('small', null, 'Off by default. Only files Listwright itself copied are ever removed, and only inside ' + p.musicDir + '/. Music you put on the player by hand is never touched.' +
         (p.removable ? ' Right now ' + p.removable + ' copied file' + (p.removable === 1 ? ' is' : 's are') + ' gone from the PC.' : '')))),
@@ -220,6 +225,8 @@ function syncDone(content, st) {
   if (r.copied) lines.push(fmt(r.copied) + ' new file' + (r.copied === 1 ? '' : 's') + ' copied');
   if (r.updated) lines.push(fmt(r.updated) + ' updated');
   if (r.removed) lines.push(fmt(r.removed) + ' removed' + removeExtra(r.removedLyrics, r.removedCovers, r.removedFolders));
+  if (r.embedded) lines.push(fmt(r.embedded) + ' cop' + (r.embedded === 1 ? 'y' : 'ies') + ' got embedded cover art');
+  if (st.lateEmbedded) lines.push(fmt(st.lateEmbedded) + ' cop' + (st.lateEmbedded === 1 ? 'y' : 'ies') + ' got a fetched cover embedded');
   if (r.skipped) lines.push(fmt(r.skipped) + ' left alone (changed on the player since the review)');
   if (r.failed) lines.push(fmt(r.failed) + ' failed');
   const head = r.cancelled ? 'Cancelled' : r.noSpace ? 'The player is full' : st.error ? 'Stopped' : 'Sync finished';
@@ -230,10 +237,20 @@ function syncDone(content, st) {
       r.bytes ? h('div', { class: 'note', style: 'margin:0' }, syncSize(r.bytes) + ' written.') : null,
       r.cancelled ? h('div', { class: 'note', style: 'margin:0' }, 'No partial file was left on the player, and the record of what Listwright copied matches what is there.') : null,
       st.error ? h('div', { class: 'err' }, st.error) : null,
+      embedNotes(r, st),
       st.extrasResult ? h('div', { id: 'sy-extras' }, h('span', { class: 'label' }, 'Lyrics and art'), extrasResult(st.extrasResult)) : null,
       r.errors && r.errors.length ? h('div', { class: 'err' }, r.errors.slice(0, 8).map(x => h('div', null, x)), r.errors.length > 8 ? h('div', null, '…') : null) : null,
       h('div', { class: 'note', style: 'margin:0' }, 'The player’s library has been read again. Playlists only list files that exist, so rebuild them now.'),
       h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' },
         h('button', { class: 'btn led', type: 'button', id: 'sy-playlists', onclick: () => showScreen('write') }, 'Review and rebuild the playlists…'),
         h('button', { class: 'btn', type: 'button', onclick: () => { syncUI.showDone = false; syncUI.plan = null; showScreen('sync'); } }, 'Sync again')))));
+}
+
+// Tracks that stayed plain copies although art was wanted, with the reason.
+function embedNotes(r, st) {
+  const notes = (r.embedNotes || []).concat(st.lateEmbedNotes || []);
+  if (!notes.length) return null;
+  return h('details', { id: 'sy-embednotes' }, h('summary', null, notes.length + (r.embedNotesMore ? '+' : '') + ' track' + (notes.length === 1 ? '' : 's') + ' without embedded art from this sync'),
+    notes.slice(0, 40).map(n => h('div', { class: 'mono', style: 'overflow-wrap:anywhere' }, n.path + ' — ' + n.reason)),
+    notes.length > 40 ? h('div', { class: 'note' }, '…') : null);
 }

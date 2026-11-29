@@ -42,6 +42,9 @@ type SyncStatus struct {
 	// Lyrics and cover art are fetched after the copy when the person asked for it.
 	Extras       extras.Progress `json:"extras"`
 	ExtrasResult *extras.Result  `json:"extrasResult,omitempty"`
+	// Covers fetched after the copy are then embedded in the copies that lack art.
+	LateEmbedded   int                   `json:"lateEmbedded"`
+	LateEmbedNotes []musicsync.EmbedNote `json:"lateEmbedNotes,omitempty"`
 }
 
 func (a *App) emit(event string, data ...any) {

@@ -25,10 +25,12 @@ type SettingsView struct {
 	// SyncRemove and SyncArt are the starting choices on the Sync music screen.
 	SyncRemove bool `json:"syncRemove"`
 	SyncArt    bool `json:"syncArt"`
+	// EmbedArt puts the album cover inside the copies Sync music makes.
+	EmbedArt bool `json:"embedArt"`
 }
 
 func settingsView(a *App, st config.Settings) SettingsView {
-	v := SettingsView{DeviceColor: st.DeviceColor, DeviceModel: st.DeviceModel, Colours: config.Colours, LastFMKeySet: st.LastFMKey != "", LibraryFolders: libFolders(st), OnlineLookups: st.OnlineLookups, Onboarded: st.Onboarded, SyncRemove: st.SyncRemove, SyncArt: st.SyncArt}
+	v := SettingsView{DeviceColor: st.DeviceColor, DeviceModel: st.DeviceModel, Colours: config.Colours, LastFMKeySet: st.LastFMKey != "", LibraryFolders: libFolders(st), OnlineLookups: st.OnlineLookups, Onboarded: st.Onboarded, SyncRemove: st.SyncRemove, SyncArt: st.SyncArt, EmbedArt: st.EmbedArt}
 	if n := len(st.LastFMKey); n > 4 {
 		v.LastFMKeyTail = st.LastFMKey[n-4:]
 	}
@@ -54,6 +56,7 @@ type SettingsIn struct {
 	Onboarded      *bool   `json:"onboarded"`     // nil keeps the saved choice
 	SyncRemove     *bool   `json:"syncRemove"`    // nil keeps the saved choice
 	SyncArt        *bool   `json:"syncArt"`       // nil keeps the saved choice
+	EmbedArt       *bool   `json:"embedArt"`      // nil keeps the saved choice
 }
 
 // SaveSettings validates and saves the preferences.
@@ -81,6 +84,9 @@ func (a *App) SaveSettings(in SettingsIn) (SettingsView, error) {
 	}
 	if in.SyncArt != nil {
 		st.SyncArt = *in.SyncArt
+	}
+	if in.EmbedArt != nil {
+		st.EmbedArt = *in.EmbedArt
 	}
 	if err := a.cfg.SaveSettings(st); err != nil {
 		return SettingsView{}, err

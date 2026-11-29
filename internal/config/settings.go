@@ -35,13 +35,17 @@ type Settings struct {
 	// remove from the player what is gone from the PC (off), copy cover art (on).
 	SyncRemove bool `json:"syncRemove"`
 	SyncArt    bool `json:"syncArt"`
+	// EmbedArt: when Sync music copies a track whose album has a cover, put the
+	// cover INSIDE the copy on the player (the A55 shows only embedded art; a
+	// user report, not Sony's word). On by default; the PC original is never touched.
+	EmbedArt bool `json:"embedArt"`
 }
 
 // Colours the device drawing offers (Sony's names are not used).
 var Colours = []string{"black", "blue", "red", "green", "white"}
 
 // DefaultSettings are used until something is saved.
-func DefaultSettings() Settings { return Settings{DeviceColor: "black", DeviceModel: "auto", SyncArt: true} }
+func DefaultSettings() Settings { return Settings{DeviceColor: "black", DeviceModel: "auto", SyncArt: true, EmbedArt: true} }
 
 // SettingsPath is where settings.json lives.
 func (s Store) SettingsPath() string { return filepath.Join(s.Dir, "settings.json") }

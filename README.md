@@ -194,6 +194,28 @@ cd app && wails build      # app/build/bin/Listwright.exe
     time (the time it arrived), which the `added` rule field relies on.
   - Afterwards the storage is read again and the screen offers to review and
     rebuild the playlists.
+  - *Embed cover art in copies on the player* (on by default; **Settings** and the
+    Sync screen). **User-reported, not confirmed by Sony:** the A45/A55 ignore
+    `folder.jpg` and `cover.jpg` and show only art embedded in the audio file, and
+    only baseline JPEG or non-interlaced PNG (a progressive JPEG does not
+    display). So for each track Listwright copies, if the PC original has no
+    embedded picture or only a progressive one, and the album folder has
+    `cover.jpg`/`folder.jpg` (or a `.png` of those names, or a cover fetched by
+    *Lyrics & art* into that folder), a baseline JPEG is written into the **copy**:
+    re-encoded and shrunk to 600 px at most when the source is progressive, a PNG
+    or larger. FLAC (picture block), MP3 (ID3v2 `APIC`) and M4A (`covr`) are
+    supported (`internal/artembed`, no third-party tag library: the writers are
+    hand-made and tested on synthetic files); other formats are copied as they
+    are and listed in the result. The copy is built under a temporary name,
+    verified (picture readable, audio bytes and the other tags unchanged), then
+    renamed; if anything fails the track is copied plainly and listed. **The PC
+    original is never changed, and a file on the player that Listwright did not
+    copy is never opened for writing.** The manifest records the copy's own size
+    (`copySize`, older manifests still load) so the next plan sees it as
+    unchanged, and the plan adds the embedding to the space it needs. When the
+    sync also fetches missing covers onto the player, they are embedded into the
+    copies of those albums afterwards. Files copied before this option existed get
+    no embedded art until they are copied again.
   While a sync runs, playlist writes to that storage are refused.
 
 - **Lyrics & art:** adds files (`.lrc` lyrics, a missing `cover.jpg`) *next to* the

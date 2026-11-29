@@ -13,8 +13,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/zanidnik-lgtm/listwright/internal/artembed"
 	"github.com/zanidnik-lgtm/listwright/internal/drive"
 )
+
+// embedFailed says the embedding step failed (the copy itself may be fine).
+type embedFailed struct{ err error }
+
+func (e *embedFailed) Error() string { return e.err.Error() }
 
 // PartExt ends the temporary name a file has while it is being copied. It is
 // not an audio extension, so a leftover is never scanned as a track.
@@ -47,15 +53,20 @@ type Result struct {
 	Updated int `json:"updated"`
 	Removed int `json:"removed"`
 	// Also removed with the tracks: fetched lyrics and covers, and empty folders.
-	RemovedLyrics  int      `json:"removedLyrics"`
-	RemovedCovers  int      `json:"removedCovers"`
-	RemovedFolders int      `json:"removedFolders"`
-	Skipped        int      `json:"skipped"` // changed on the player since the review: left alone
-	Failed         int      `json:"failed"`
-	Bytes          int64    `json:"bytes"`
-	Cancelled      bool     `json:"cancelled"`
-	NoSpace        bool     `json:"noSpace"`
-	Errors         []string `json:"errors"`
+	RemovedLyrics  int `json:"removedLyrics"`
+	RemovedCovers  int `json:"removedCovers"`
+	RemovedFolders int `json:"removedFolders"`
+	Skipped        int `json:"skipped"` // changed on the player since the review: left alone
+	// Cover art embedded in the copies (see embed.go), and the tracks that stayed
+	// plain copies with the reason.
+	Embedded       int         `json:"embedded"`
+	EmbedNotes     []EmbedNote `json:"embedNotes"`
+	EmbedNotesMore int         `json:"embedNotesMore"`
+	Failed         int         `json:"failed"`
+	Bytes          int64       `json:"bytes"`
+	Cancelled      bool        `json:"cancelled"`
+	NoSpace        bool        `json:"noSpace"`
+	Errors         []string    `json:"errors"`
 }
 
 func isNoSpace(err error) bool {
@@ -88,6 +99,7 @@ func destOK(music, dest string) bool {
 // manifest lists exactly the files that were completed. report may be nil.
 func (p *Plan) Run(ctx context.Context, report func(Progress)) (res Result, err error) {
 	res.Errors = []string{}
+	res.EmbedNotes = []EmbedNote{}
 	d, err := drive.Open(p.Root)
 	if err != nil {
 		return res, err
@@ -114,7 +126,7 @@ func (p *Plan) Run(ctx context.Context, report func(Progress)) (res Result, err 
 	}
 
 	var todo, removals []Item
-	var total int64
+	var total, room int64
 	for _, it := range p.Items {
 		switch {
 		case it.Action == Remove && p.Options.Remove && p.RemoveBlocked == "":
@@ -122,6 +134,7 @@ func (p *Plan) Run(ctx context.Context, report func(Progress)) (res Result, err 
 		case (it.Action == New || it.Action == Changed) && !it.Skip:
 			todo = append(todo, it)
 			total += it.Size
+			room += it.embedEst
 		}
 	}
 	if total > 0 {
@@ -129,9 +142,9 @@ func (p *Plan) Run(ctx context.Context, report func(Progress)) (res Result, err 
 		if ferr != nil {
 			return res, ferr
 		}
-		if free < uint64(total)+Reserve {
+		if free < uint64(total+room)+Reserve {
 			res.NoSpace = true
-			return res, fmt.Errorf("%w: needs %d bytes, %d free", ErrNoSpace, total, free)
+			return res, fmt.Errorf("%w: needs %d bytes, %d free", ErrNoSpace, total+room, free)
 		}
 	}
 
@@ -164,10 +177,42 @@ func (p *Plan) Run(ctx context.Context, report func(Progress)) (res Result, err 
 			continue
 		}
 		before := done
-		cerr := copyFile(ctx, it.src.Abs, full, it.Size, p.Root, func(n int64) {
+		onBytes := func(n int64) {
 			done += n
 			emit("copy", it.Dest, i, len(todo), false)
-		})
+		}
+		note := func(why string) {
+			if len(res.EmbedNotes) < maxNotes {
+				res.EmbedNotes = append(res.EmbedNotes, EmbedNote{Path: it.Dest, Reason: why})
+			} else {
+				res.EmbedNotesMore++
+			}
+		}
+		var jpeg []byte
+		if p.Options.Embed && it.Kind == Audio && it.cover != "" {
+			if need, why := wantsArt(it.src.Abs); why != "" {
+				note(why)
+			} else if need {
+				var jerr error
+				if jpeg, jerr = coverJPEG(it.cover); jerr != nil {
+					note("the cover could not be used: " + jerr.Error())
+					jpeg = nil
+				}
+			}
+		} else if p.Options.Embed && it.Kind == Audio && artembed.ContainerOf(it.src.Abs) == "" && p.hasCover[dirKey(it.src.Rel)] {
+			note("format " + strings.ToLower(filepath.Ext(it.src.Abs)) + " cannot carry embedded art here: copied as it is")
+		}
+		cerr := copyFile(ctx, it.src.Abs, full, it.Size, p.Root, jpeg, onBytes)
+		var embedded int64
+		if jpeg != nil {
+			if ee := (*embedFailed)(nil); errors.As(cerr, &ee) { // fall back to the plain copy
+				note("copied without art: " + ee.err.Error())
+				done = before
+				cerr = copyFile(ctx, it.src.Abs, full, it.Size, p.Root, nil, onBytes)
+			} else if cerr == nil {
+				embedded = 1
+			}
+		}
 		switch {
 		case cerr == nil:
 		case errors.Is(cerr, context.Canceled):
@@ -185,7 +230,14 @@ func (p *Plan) Run(ctx context.Context, report func(Progress)) (res Result, err 
 			}
 			continue
 		}
-		if rerr := d.RecordMusic(drive.MusicEntry{Path: it.Dest, Size: it.Size, MTime: it.src.ModTime.UnixNano(), Kind: string(it.Kind), From: p.libs[it.src.Lib]}); rerr != nil {
+		var copySize int64
+		if embedded == 1 {
+			if fi, serr := os.Stat(full); serr == nil {
+				copySize = fi.Size()
+			}
+			res.Embedded++
+		}
+		if rerr := d.RecordMusic(drive.MusicEntry{Path: it.Dest, Size: it.Size, MTime: it.src.ModTime.UnixNano(), CopySize: copySize, Kind: string(it.Kind), From: p.libs[it.src.Lib]}); rerr != nil {
 			fail(it.Dest + ": " + rerr.Error())
 			continue
 		}
@@ -280,9 +332,11 @@ func pruneEmpty(dir, musicFull string) (n int) {
 }
 
 // copyFile writes src to a temporary name beside dst, checks the size, and renames
-// it into place. On any failure or cancel the temporary file (and any folder this
+// it into place. With embed set, the copy is made by artembed.Embed instead
+// (the source is only read), and a failure of that step comes back as
+// *embedFailed so the caller can fall back to a plain copy. On any failure or cancel the temporary file (and any folder this
 // call made) is removed, so no partial file is left behind.
-func copyFile(ctx context.Context, src, dst string, size int64, root string, onBytes func(int64)) (err error) {
+func copyFile(ctx context.Context, src, dst string, size int64, root string, embed []byte, onBytes func(int64)) (err error) {
 	in, err := os.Open(src)
 	if err != nil {
 		return err
@@ -320,6 +374,24 @@ func copyFile(ctx context.Context, src, dst string, size int64, root string, onB
 		}
 	}()
 
+	if embed != nil {
+		out.Close()
+		if cerr := ctx.Err(); cerr != nil {
+			return cerr
+		}
+		if eerr := artembed.Embed(src, tmp, embed); eerr != nil {
+			return &embedFailed{eerr}
+		}
+		fi, serr := os.Stat(tmp)
+		if serr != nil {
+			return serr
+		}
+		if fi.Size() < size { // adding a picture never makes a file smaller
+			return &embedFailed{fmt.Errorf("the result is %d bytes, smaller than the original %d", fi.Size(), size)}
+		}
+		onBytes(size)
+		return os.Rename(tmp, dst)
+	}
 	buf := make([]byte, copyChunk)
 	var n int64
 	for {

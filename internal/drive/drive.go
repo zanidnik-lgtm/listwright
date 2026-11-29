@@ -30,11 +30,15 @@ type Drive struct {
 // changed; the copy on the player gets its own modification time (the copy time,
 // which the "added" rule field relies on).
 type MusicEntry struct {
-	Path  string `json:"path"`           // relative to the drive root, forward slashes
-	Size  int64  `json:"size"`           // size of the PC file when it was copied
-	MTime int64  `json:"mtime"`          // modification time of the PC file, unix nanoseconds
-	Kind  string `json:"kind,omitempty"` // "audio" or "art"
-	From  string `json:"from,omitempty"` // the PC library folder it came from
+	Path  string `json:"path"`  // relative to the drive root, forward slashes
+	Size  int64  `json:"size"`  // size of the PC file when it was copied
+	MTime int64  `json:"mtime"` // modification time of the PC file, unix nanoseconds
+	// CopySize is the size of the copy on the player when it differs from Size
+	// because Listwright embedded cover art in it; 0 means the copy is byte for
+	// byte the PC file. Older manifests have no such field.
+	CopySize int64  `json:"copySize,omitempty"`
+	Kind     string `json:"kind,omitempty"` // "audio" or "art"
+	From     string `json:"from,omitempty"` // the PC library folder it came from
 }
 
 // FetchedEntry records a file Listwright downloaded next to the music: a .lrc
@@ -341,4 +345,13 @@ func (d *Drive) RemoveFetched(rel string) error {
 	}
 	delete(d.fetched, k)
 	return nil
+}
+
+// OnPlayerSize is how big the copy on the player should be: what was recorded
+// when art was embedded, else the size of the PC file.
+func (e MusicEntry) OnPlayerSize() int64 {
+	if e.CopySize > 0 {
+		return e.CopySize
+	}
+	return e.Size
 }

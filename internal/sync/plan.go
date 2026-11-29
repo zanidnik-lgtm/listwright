@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/zanidnik-lgtm/listwright/internal/artembed"
 	"github.com/zanidnik-lgtm/listwright/internal/device"
 	"github.com/zanidnik-lgtm/listwright/internal/drive"
 )
@@ -54,6 +55,9 @@ type Options struct {
 	Art     bool     `json:"art"`     // copy cover.jpg, folder.jpg and *.png next to the tracks
 	Remove  bool     `json:"remove"`  // remove from the player what Listwright copied and is no longer on the PC
 	Exclude []string `json:"exclude"` // "Artist" or "Artist/Album" (first folders of the path): not copied
+	// Embed puts the album's cover inside each copy that has no usable art of its
+	// own (see internal/artembed). The PC original is never changed.
+	Embed bool `json:"embed"`
 }
 
 // Item is one file in a plan.
@@ -64,7 +68,9 @@ type Item struct {
 	Kind   Kind   `json:"kind"`
 	Skip   bool   `json:"excluded,omitempty"` // deselected: shown, not copied
 
-	src Source
+	src      Source
+	embedEst int64
+	cover    string // PC path of the album's cover, when Embed is on and the folder has one
 }
 
 // Album and Artist are the groups the review lets the person deselect. They are
@@ -116,15 +122,21 @@ type Plan struct {
 	Free        uint64 `json:"free"`
 	Need        uint64 `json:"need"`
 	Fits        bool   `json:"fits"`
+	// EmbedBytes is the most embedding can add on top of CopyBytes (counted in Need).
+	EmbedBytes int64 `json:"embedBytes"`
+	// EmbedTracks is how many tracks to copy may get a cover embedded; the rest of
+	// the plan's tracks are in a format that cannot carry one or have no cover.
+	EmbedTracks int `json:"embedTracks"`
 
 	Artists       []Artist    `json:"artists"`
 	Collisions    []Collision `json:"collisions"`
 	Skipped       []Skip      `json:"skipped"`
 	RemoveBlocked string      `json:"removeBlocked,omitempty"` // why removal is off although it was asked for
 
-	Items []Item `json:"-"`
-	env   Env
-	libs  []string
+	Items    []Item `json:"-"`
+	env      Env
+	libs     []string
+	hasCover map[string]bool // folders (lower case) with a cover file, when Embed is on
 }
 
 func lk(s string) string { return strings.ToLower(s) }
@@ -196,6 +208,14 @@ func Build(sc *Scan, root string, o Options, env Env) (*Plan, error) {
 	for _, k := range o.Exclude {
 		excl[lk(k)] = true
 	}
+	covers := map[string]Source{} // folder -> the cover file next to its tracks
+	if o.Embed {
+		covers = coversByDir(sc.Files)
+		p.hasCover = map[string]bool{}
+		for k := range covers {
+			p.hasCover[k] = true
+		}
+	}
 	desired := map[string]bool{} // every PC file, whatever the options: a file is "gone" only if it is in none
 	groups := map[string]*Artist{}
 	var order []string
@@ -211,13 +231,19 @@ func Build(sc *Scan, root string, o Options, env Env) (*Plan, error) {
 		fi, serr := os.Stat(full)
 		exists := serr == nil
 		it := Item{Dest: dest, Size: s.Size, Kind: s.Kind, src: s}
+		if o.Embed && s.Kind == Audio && artembed.ContainerOf(s.Abs) != "" {
+			if c, ok := covers[dirKey(s.Rel)]; ok {
+				it.cover = c.Abs
+				it.embedEst = embedEstimate(c.Size)
+			}
+		}
 		switch {
 		case !exists:
 			it.Action = New
 		case !fi.Mode().IsRegular():
 			it.Action = Foreign
 		case owned:
-			if sameSource(entry, s) && fi.Size() == s.Size {
+			if sameSource(entry, s) && fi.Size() == entry.OnPlayerSize() {
 				it.Action = Present
 			} else {
 				it.Action = Changed
@@ -262,12 +288,17 @@ func Build(sc *Scan, root string, o Options, env Env) (*Plan, error) {
 			if excl[lk(ak)] || (bk != "" && excl[lk(bk)]) {
 				it.Skip = true
 				p.Excluded++
-			} else if it.Action == New {
-				p.New++
-				p.CopyBytes += s.Size
 			} else {
-				p.Changed++
+				if it.Action == New {
+					p.New++
+				} else {
+					p.Changed++
+				}
 				p.CopyBytes += s.Size
+				if it.cover != "" {
+					p.EmbedTracks++
+					p.EmbedBytes += it.embedEst
+				}
 			}
 		}
 		p.Items = append(p.Items, it)
@@ -331,7 +362,7 @@ func Build(sc *Scan, root string, o Options, env Env) (*Plan, error) {
 		return nil, err
 	}
 	p.Free = free
-	p.Need = uint64(p.CopyBytes)
+	p.Need = uint64(p.CopyBytes + p.EmbedBytes)
 	p.Fits = p.Need == 0 || free >= p.Need+Reserve
 	return p, nil
 }
