@@ -261,6 +261,17 @@ cd app && wails build      # app/build/bin/Listwright.exe
     `LISTWRIGHT_CACHE_DIR` moves the cache; the tests use local fake servers
     and make no real network calls.
 
+- **Art & lyrics check:** a read-only report (`internal/artcheck`, `internal/lrccheck`),
+  on the **Lyrics & art** screen for the chosen folder and in the **Sync music**
+  review for every PC library folder. It flags tracks with no embedded art,
+  tracks whose art is a progressive JPEG (reported by A55 users not to show; not
+  confirmed by Sony), malformed `.lrc` files (not UTF-8, a bad timestamp such as
+  `[00:75.00]`, timestamps out of order, an empty file) and `.lrc` files whose
+  name matches no track in the same folder. Each item carries a short fix hint;
+  with *Embed cover art* on, tracks whose folder has a cover are marked "fixed in
+  the copy". FLAC, MP3 and M4A are read (only the tag area of FLAC and MP3); other
+  formats are counted as not checked. Nothing is written.
+
 Rules, manual playlists and the chosen format are kept in
 `os.UserConfigDir()/Listwright/` (`rules.json` is the same file the command line
 reads; `settings.json` holds the colour and your Last.fm key and is never

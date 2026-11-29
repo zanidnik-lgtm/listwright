@@ -167,7 +167,7 @@ async function syncPlan(main, content, live, rescan) {
   const rescanBtn = h('button', { class: 'btn', type: 'button', onclick: () => syncPlan(main, content, live, true) }, 'Read the PC folders again');
   const foot = h('div', { class: 'foot2' }, h('span', { class: 'led' }), status, h('span', { class: 'sp' }), rescanBtn, go);
 
-  content.replaceChildren(h('div', { class: 'col', style: 'gap:18px' }, h('div', { class: 'review' }, mapping, options), counts, picker, list));
+  content.replaceChildren(h('div', { class: 'col', style: 'gap:18px' }, h('div', { class: 'review' }, mapping, options), counts, artCheckCard(((state.settings && state.settings.libraryFolders) || []).filter(f => f.ok).map(f => ({ root: f.path, label: f.path })), () => syncUI.opts.embed, 'sy-check'), picker, list));
   main.querySelectorAll('.foot2').forEach(f => f.remove());
   main.append(foot);
 }

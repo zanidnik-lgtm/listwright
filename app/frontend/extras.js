@@ -130,7 +130,7 @@ async function extrasPlan(main, content, live) {
     catch (e) { status.textContent = msg(e); go.disabled = false; }
   });
   sync();
-  content.replaceChildren(h('div', { class: 'col', style: 'gap:18px' }, h('div', { class: 'review' }, options, priv), counts, list, artList));
+  content.replaceChildren(h('div', { class: 'col', style: 'gap:18px' }, h('div', { class: 'review' }, options, priv), counts, artCheckCard([{ root: extrasUI.target, label: extrasUI.target }], () => !(state.settings && state.settings.embedArt === false), 'ex-check'), list, artList));
   main.querySelectorAll('.foot2').forEach(f => f.remove());
   main.append(h('div', { class: 'foot2' }, h('span', { class: 'led' }), status, h('span', { class: 'sp' }), rescan, go));
 }

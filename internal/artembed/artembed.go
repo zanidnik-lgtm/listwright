@@ -183,7 +183,7 @@ func Inspect(path string) (Info, error) {
 	if c == "" {
 		return Info{}, ErrUnsupported
 	}
-	data, err := readFile(path)
+	data, err := readHead(path, c)
 	if err != nil {
 		return Info{}, err
 	}
@@ -222,4 +222,62 @@ func Overhead(jpegLen int) int64 {
 		jpegLen = 0
 	}
 	return int64(jpegLen)*2 + 4096
+}
+
+// readHead reads just the part of the file that holds the pictures. FLAC and MP3
+// keep their tags at the front, so checking a big library does not read every
+// audio byte; M4A keeps them in moov, which can be at the end, so it is read
+// whole. Anything unexpected falls back to reading the whole file.
+func readHead(path string, c Container) ([]byte, error) {
+	if c == M4A {
+		return readFile(path)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || st.IsDir() || st.Size() > maxFileSize {
+		return readFile(path)
+	}
+	size := st.Size()
+	hdr := make([]byte, 10)
+	n, _ := f.ReadAt(hdr, 0)
+	pos := int64(0)
+	if n == 10 && string(hdr[:3]) == "ID3" {
+		pos = 10 + (int64(hdr[6]&0x7f)<<21 | int64(hdr[7]&0x7f)<<14 | int64(hdr[8]&0x7f)<<7 | int64(hdr[9]&0x7f))
+		if hdr[5]&0x10 != 0 {
+			pos += 10
+		}
+	}
+	end := pos
+	if c == FLAC {
+		var magic [4]byte
+		if m, _ := f.ReadAt(magic[:], pos); m != 4 || string(magic[:]) != "fLaC" {
+			return readFile(path)
+		}
+		end = pos + 4
+		for {
+			var bh [4]byte
+			if m, _ := f.ReadAt(bh[:], end); m != 4 {
+				return readFile(path)
+			}
+			end += 4 + (int64(bh[1])<<16 | int64(bh[2])<<8 | int64(bh[3]))
+			if bh[0]&0x80 != 0 {
+				break
+			}
+			if end > size {
+				return readFile(path)
+			}
+		}
+	}
+	if end > size || end <= 0 {
+		return readFile(path)
+	}
+	buf := make([]byte, end)
+	if m, _ := f.ReadAt(buf, 0); int64(m) != end {
+		return readFile(path)
+	}
+	return buf, nil
 }
