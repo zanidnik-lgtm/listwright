@@ -114,13 +114,14 @@ go test ./...
 cd app && wails build      # app/build/bin/Listwright.exe
 ```
 
-- **Device:** the connected storages, with a line drawing of the player (an
-  NW-A55 or a ZX300-style body; a dashed outline when nothing is connected). The
-  model is guessed from the volume label and small files at the root of the drive
-  (a name like `NW-A55`); when nothing names it the generic A55 is drawn. This
-  guess has not been checked on a real player. The colour and a model override
-  are in **Settings**. The drawings are original: no Sony photo, logo or
-  "WALKMAN" mark.
+- **Device:** the connected storages, with a line drawing of the A50-series
+  player (a dashed outline when nothing is connected). Listwright is A55-only for
+  now (NW-A55, A56, A57 share one body); the one device table is in
+  `internal/device/model.go`, so another series can be added later. The model
+  name is guessed from the volume label and small files at the root of the drive
+  (a name like `NW-A55`); when nothing names it the generic A50 series is shown.
+  This guess has not been checked on a real player. The colour is in
+  **Settings**. The drawing is original: no Sony photo, logo or "WALKMAN" mark.
 - **Library:** browse the drive by artist and album. Search ignores case and
   accents: `bjork` finds Björk, `agaetis` finds Ágætis byrjun.
 - **Smart playlists:** rules with a live match count (see above).
@@ -274,8 +275,8 @@ what it sends. Last.fm needs a free key of your own (Listwright ships none):
    import from the player, From your taste~~ (phase 2).
 3. Edit and delete the playlists already on the player (today they can be
    imported as copies, not changed).
-4. Check whether the A30/A40/ZX300 behave the same, and the device-model guess
-   on real hardware.
+4. Check the device-model guess on real hardware. (Other series, such as the
+   A30/A40/ZX300, are out of scope for now.)
 5. ~~Copy new music from the PC (Sync music)~~; re-run everything with one
    click afterwards (today it ends at the playlist review).
 

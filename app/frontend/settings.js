@@ -27,9 +27,7 @@ async function viewSettings(main, live) {
   };
 
   const det = current();
-  const detected = det && det.model && det.model.known ? 'Detected on this player: ' + det.model.name + '.' : 'Nothing on this player names its model, so the generic A55 drawing is used.';
-  const modelSel = h('select', { id: 'dmodel', 'aria-label': 'Device drawing', onchange: e => { draft.deviceModel = e.target.value; state.settings = Object.assign({}, state.settings, draft); drawn(); save(); } },
-    [['auto', 'Pick from the connected player'], ['a55', 'NW-A55 / A50 series'], ['zx', 'ZX300-style body']].map(([v, l]) => h('option', { value: v, selected: v === draft.deviceModel }, l)));
+  const detected = det && det.model && det.model.known ? 'Detected on this player: ' + det.model.name + '.' : 'Nothing on this player names its model, so the generic A50-series drawing is used.';
   const swatches = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Colour' }, sv.colours.map(c =>
     h('button', { type: 'button', role: 'radio', 'aria-checked': String(c === draft.deviceColor), class: c === draft.deviceColor ? 'on' : '', 'data-colour': c, onclick: e => {
       draft.deviceColor = c; state.settings = Object.assign({}, state.settings, draft);
@@ -97,10 +95,8 @@ async function viewSettings(main, live) {
     h('div', { class: 'col', style: 'gap:22px;max-width:640px' }, libCard,
       h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
         h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Player drawing'),
-        h('div', { class: 'note', style: 'margin:0' }, detected + ' Listwright guesses the model from the volume label and the small files at the root of the drive; it has not been checked on a real player.'),
-        h('div', { class: 'field' }, h('label', { class: 'label', for: 'dmodel' }, 'Drawing'), modelSel),
-        h('div', { class: 'field' }, h('span', { class: 'label' }, 'Colour'), swatches,
-          h('div', { class: 'note', style: 'margin:0' }, 'The ZX300-style drawing only comes in black and silver: any colour but black shows silver.'))),
+        h('div', { class: 'note', style: 'margin:0' }, detected + ' Listwright works with the Sony NW-A50 series (A55, A56, A57) only; the name is a guess from the volume label and small files at the root of the drive, not checked on a real player.'),
+        h('div', { class: 'field' }, h('span', { class: 'label' }, 'Colour'), swatches)),
       onlineCard,
       syncCard,
       setupCard,

@@ -7,37 +7,49 @@ import (
 	"strings"
 )
 
-// Drawing bodies the window has. A55 is also the generic fallback.
-const (
-	BodyA55 = "a55" // the A50-series body: big square-ish screen
-	BodyZX  = "zx"  // the ZX300-style body: smaller screen and a button block
-)
+// BodyA55 is the A50-series drawing the window has. Listwright is A55-only for
+// now (the NW-A50 series: A55, A56, A57, which share one body).
+const BodyA55 = "a55"
+
+// Device is one supported player. To support another, add a row to Devices (and a
+// drawing in the window's device.js).
+type Device struct {
+	ID   string // what the model name is made of, e.g. "A55"
+	Name string // "NW-A55"
+	Body string
+}
+
+// Devices is the one table of supported players: the A50 series only.
+var Devices = []Device{
+	{"A55", "NW-A55", BodyA55},
+	{"A56", "NW-A56", BodyA55},
+	{"A57", "NW-A57", BodyA55},
+}
 
 // Model is what Identify could tell about a player.
 type Model struct {
-	Body  string `json:"body"`  // which drawing to use: BodyA55 or BodyZX
+	Body  string `json:"body"`  // which drawing to use (always BodyA55 today)
 	Name  string `json:"name"`  // e.g. "NW-A55", "" when nothing identified it
 	Known bool   `json:"known"` // false: Body is the generic fallback
 }
 
 // A Sony model name as it appears in a volume label or a file on the player:
-// NW-A55, NW-ZX300, NW-WM1A, NWZ-A17 ...
+// NW-A55, NWZ-A17 ... Only names in Devices count as known.
 var modelRe = regexp.MustCompile(`(?i)\bNWZ?-?(A|ZX|WM|S|E)(\d{1,4}[A-Z]?)\b`)
 
 // Identify names the player from its volume label and from the names of the
 // files at its root (the player's own files, when it has any). It is a guess
 // from text, not a check against a device: nothing here has been verified on
-// a real player, so a miss falls back to the generic A55 drawing.
+// a real player, so a miss falls back to the generic A50-series drawing.
 func Identify(label string, rootNames []string) Model {
 	for _, s := range append([]string{label}, rootNames...) {
-		if m := modelRe.FindStringSubmatch(s); m != nil {
-			series := strings.ToUpper(m[1])
-			name := "NW-" + series + strings.ToUpper(m[2])
-			body := BodyA55
-			if series == "ZX" || series == "WM" { // ZX300, WM1A/WM1Z: the larger-body drawing
-				body = BodyZX
+		for _, m := range modelRe.FindAllStringSubmatch(s, -1) {
+			id := strings.ToUpper(m[1] + m[2])
+			for _, d := range Devices {
+				if d.ID == id && !strings.HasPrefix(strings.ToUpper(m[0]), "NWZ") {
+					return Model{Body: d.Body, Name: d.Name, Known: true}
+				}
 			}
-			return Model{Body: body, Name: name, Known: true}
 		}
 	}
 	return Model{Body: BodyA55}
