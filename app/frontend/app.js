@@ -5,9 +5,30 @@
 
 const backend = () => window.go && window.go.ui && window.go.ui.App;
 
-function call(name, ...args) {
-  const b = backend();
-  if (!b) return Promise.reject('The Listwright backend is not running (open this page through the app).');
+// Wails attaches window.go shortly after the page loads, so the first calls
+// wait for it instead of failing straight away.
+let backendReady = null;
+function waitBackend(timeoutMs = 5000) {
+  if (backend()) return Promise.resolve(backend());
+  if (!backendReady) {
+    backendReady = new Promise((resolve, reject) => {
+      const t0 = Date.now();
+      const tick = () => {
+        if (backend()) return resolve(backend());
+        if (Date.now() - t0 > timeoutMs) {
+          backendReady = null;
+          return reject('The Listwright backend is not running (open this page through the app).');
+        }
+        setTimeout(tick, 50);
+      };
+      tick();
+    });
+  }
+  return backendReady;
+}
+
+async function call(name, ...args) {
+  const b = await waitBackend();
   return b[name](...args);
 }
 
