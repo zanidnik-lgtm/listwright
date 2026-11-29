@@ -121,6 +121,7 @@ async function viewManual(main, live) {
       const v = await guard(() => call('ManualCreate', state.root, name));
       if (v) { apply(v); await refreshList(); info('Created “' + v.name + '”.'); drawRight(); }
     } }, '+ New');
+    const studyAll = view ? studyBtn(() => view.entries.filter(e => e.path && !e.missing).map(e => e.path), 'Send this playlist to Language Study') : null;
     const renameBtn = h('button', { class: 'btn', type: 'button', disabled: !view, onclick: async () => {
       const name = prompt('New name', view.name);
       if (!name || name === view.name) return;
@@ -174,7 +175,7 @@ async function viewManual(main, live) {
 
     right.replaceChildren(...[
       h('span', { class: 'label' }, 'Playlist · ' + storageName(c0)),
-      h('div', { class: 'plist' }, sel, newBtn, renameBtn, delBtn, importBtn),
+      h('div', { class: 'plist' }, sel, newBtn, renameBtn, delBtn, importBtn, studyAll),
       h('div', { id: 'mimp' }),
       card,
       view && view.unresolved ? h('div', { class: 'warnbox', role: 'status' }, h('span', { class: 'led warn', style: 'margin-top:6px' }),

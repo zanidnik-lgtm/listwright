@@ -70,3 +70,39 @@ func TestSyncThroughTheBindings(t *testing.T) {
 		t.Fatalf("player not rescanned: %+v", sum)
 	}
 }
+
+func TestSendToLanguageStudyThroughTheBindings(t *testing.T) {
+	base := t.TempDir()
+	player := filepath.Join(base, "player")
+	os.MkdirAll(filepath.Join(player, "MUSIC"), 0o755)
+	writeFile(t, filepath.Join(player, "MUSIC", "Artist", "Album", "1.mp3"))
+	t.Setenv("LISTWRIGHT_CONFIG_DIR", filepath.Join(base, "cfg"))
+	t.Setenv("LISTWRIGHT_DRIVE", player)
+	a := New()
+	a.Storages()
+	if _, err := a.StudyPlan(player, []string{"MUSIC/not/there.mp3"}); err == nil {
+		t.Fatal("planned a track that is not in the library")
+	}
+	pv, err := a.StudyPlan(player, []string{"music/artist/album/1.mp3"})
+	if err != nil || pv.New != 1 || pv.MusicDir != "LEARNING" {
+		t.Fatalf("%+v %v", pv, err)
+	}
+	if err := a.SyncStart(pv.ID); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for a.SyncStatus().Phase != "done" {
+		if time.Now().After(deadline) {
+			t.Fatalf("never finished: %+v", a.SyncStatus())
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if _, err := os.Stat(filepath.Join(player, "LEARNING", "Artist", "Album", "1.mp3")); err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range a.Storages() {
+		if s.Learning.Files != 1 {
+			t.Fatalf("device page does not list LEARNING: %+v", s.Learning)
+		}
+	}
+}

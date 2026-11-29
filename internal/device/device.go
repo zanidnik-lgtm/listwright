@@ -40,7 +40,8 @@ type Storage struct {
 	FreeBytes  uint64     `json:"freeBytes"`
 	TotalBytes uint64     `json:"totalBytes"`
 	Playlists  []Playlist `json:"playlists"`
-	Model      Model      `json:"model"` // which player this looks like (drawing); a guess from the label and root files
+	Model      Model      `json:"model"`    // which player this looks like (drawing); a guess from the label and root files
+	Learning   Learning   `json:"learning"` // what is in the LEARNING folder (Language Study)
 	Error      string     `json:"error,omitempty"`
 }
 
@@ -88,6 +89,7 @@ func Inspect(root string) Storage {
 		s.Error = err.Error()
 	}
 	s.Tracks, s.Playlists = survey(root, d)
+	s.Learning = learning(root, d)
 	return s
 }
 
@@ -164,4 +166,67 @@ func Classify(ss []Storage) {
 			ss[i].Kind = MicroSD
 		}
 	}
+}
+
+// LearningItem is one file in the LEARNING folder.
+type LearningItem struct {
+	Path string `json:"path"` // relative to the drive root, forward slashes
+	Size int64  `json:"size"`
+	Ours bool   `json:"ours"` // copied there by Listwright (recorded in the manifest)
+}
+
+// Learning describes the LEARNING folder at the storage root, which the player's
+// Language Study feature reads.
+type Learning struct {
+	Dir   string         `json:"dir"` // its real name, "" when the storage has none
+	Files int            `json:"files"`
+	Bytes int64          `json:"bytes"`
+	Items []LearningItem `json:"items"` // the first learningCap files
+	More  int            `json:"more"`
+}
+
+const learningCap = 300
+
+// learning lists the files in LEARNING. It only reads.
+func learning(root string, d *drive.Drive) Learning {
+	l := Learning{Items: []LearningItem{}}
+	ents, err := os.ReadDir(root)
+	if err != nil {
+		return l
+	}
+	for _, e := range ents {
+		if e.IsDir() && strings.EqualFold(e.Name(), drive.LearningDir) {
+			l.Dir = e.Name()
+		}
+	}
+	if l.Dir == "" {
+		return l
+	}
+	filepath.WalkDir(filepath.Join(root, l.Dir), func(p string, e fs.DirEntry, err error) error {
+		if err != nil || e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+			return nil
+		}
+		fi, ierr := e.Info()
+		if ierr != nil || !fi.Mode().IsRegular() {
+			return nil
+		}
+		rel, rerr := filepath.Rel(root, p)
+		if rerr != nil {
+			return nil
+		}
+		rel = filepath.ToSlash(rel)
+		l.Files++
+		l.Bytes += fi.Size()
+		if len(l.Items) < learningCap {
+			ours := false
+			if d != nil {
+				_, ours = d.Music(rel)
+			}
+			l.Items = append(l.Items, LearningItem{Path: rel, Size: fi.Size(), Ours: ours})
+		} else {
+			l.More++
+		}
+		return nil
+	})
+	return l
 }

@@ -215,6 +215,7 @@ function storeCard(s) {
       s.playlists.length ? s.playlists.map(p => h('div', { class: 'pl', title: p.rel },
         h('span', { class: 'pill' + (p.owned ? '' : ' mute') }, p.owned ? 'Listwright' : 'Foreign'),
         h('span', null, p.name), h('span', { class: 'num' }, fmt(p.tracks)))) : h('div', { class: 'note' }, 'None yet.')),
+    learningCard(s),
     s.root === state.root
       ? h('span', { class: 'pill' }, 'In use')
       : h('button', { class: 'btn', type: 'button', onclick: () => { chooseStorage(s.root); showScreen('device'); } }, 'Use this storage'));
@@ -278,7 +279,7 @@ function artistNode(a, open) {
     const show = body.hidden;
     if (show) build();
     body.hidden = !show; arrow.textContent = show ? '▾' : '▸'; row.setAttribute('aria-expanded', String(show));
-  } }, arrow, h('b', { class: 'grow' }, a.name), h('span', { class: 'tw' }, a.albums.length + (a.albums.length === 1 ? ' album' : ' albums') + ' · ' + a.trackCount));
+  } }, arrow, h('b', { class: 'grow' }, a.name), studyBtn(() => a.albums.flatMap(al => al.tracks.map(t => t.path)), 'Send ' + a.name + ' to Language Study'), h('span', { class: 'tw' }, a.albums.length + (a.albums.length === 1 ? ' album' : ' albums') + ' · ' + a.trackCount));
   return h('div', null, row, body);
 }
 
@@ -290,9 +291,9 @@ function albumNode(al) {
     if (!built) { built = true; body.append(...al.tracks.map((t, i) => h('div', { class: 't l2', title: t.path },
       Preview.button(t, al.tracks, i, al.name),
       h('span', { class: 'tw num', style: 'width:24px' }, t.trackNo || ''), h('span', { class: 'grow' }, t.title),
-      h('span', { class: 'tw' }, (t.format || '').toUpperCase())))); }
+      studyBtn(() => [t.path], 'Send ' + t.title + ' to Language Study'), h('span', { class: 'tw' }, (t.format || '').toUpperCase())))); }
     const show = body.hidden; body.hidden = !show; arrow.textContent = show ? '▾' : '▸';
-  } }, arrow, h('span', { class: 'grow' }, al.name), h('span', { class: 'tw' }, (al.year || '') + ' · ' + al.tracks.length));
+  } }, arrow, h('span', { class: 'grow' }, al.name), studyBtn(() => al.tracks.map(t => t.path), 'Send ' + al.name + ' to Language Study'), h('span', { class: 'tw' }, (al.year || '') + ' · ' + al.tracks.length));
   return h('div', null, row, body);
 }
 

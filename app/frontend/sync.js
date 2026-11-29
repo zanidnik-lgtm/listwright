@@ -4,7 +4,7 @@
 // file draws the review, asks for confirmation, and shows progress. Nothing is
 // copied until "Copy" is pressed, and nothing is removed unless the option is on.
 
-const syncUI = { seeded: false, opts: { art: true, embed: true, remove: false, lyrics: false, cover: false }, exclude: new Set(), root: '', plan: null, status: null, onStatus: null, hooked: false };
+const syncUI = { seeded: false, opts: { art: true, embed: true, remove: false, lyrics: false, cover: false }, exclude: new Set(), study: null, root: '', plan: null, status: null, onStatus: null, hooked: false };
 
 function syncSize(n) {
   n = Number(n || 0);
@@ -40,6 +40,7 @@ async function viewSync(main, live) {
   if (syncUI.root !== state.root) { syncUI.root = state.root; syncUI.exclude = new Set(); syncUI.plan = null; }
   const st = await call('SyncStatus');
   if (!live()) return;
+  if (syncUI.study && st.phase === 'idle' || (syncUI.study && st.phase === 'done')) return studyReview(main, content, syncUI.study);
   if (st.phase === 'copy' || st.phase === 'remove' || st.phase === 'lyrics' || st.phase === 'art' || st.phase === 'rescan') return syncRunning(main, content, live, st);
   if (st.phase === 'done' && syncUI.showDone && st.root.toLowerCase() === state.root.toLowerCase()) return syncDone(content, st);
   return syncPlan(main, content, live, false);

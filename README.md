@@ -261,6 +261,20 @@ cd app && wails build      # app/build/bin/Listwright.exe
     `LISTWRIGHT_CACHE_DIR` moves the cache; the tests use local fake servers
     and make no real network calls.
 
+- **Language Study:** the 🎓 button next to a track, album or artist in the Library
+  and on a manual playlist sends those tracks to `LEARNING/` at the storage root
+  (the folder the player's Language Study feature reads; an existing
+  `learning` folder keeps its capitalisation). It goes through the same review
+  as Sync music (counts, space, the file list, a button), keeps the folders below
+  `MUSIC/`, and records each copy in the manifest's `music` list, so only files
+  Listwright copied are ever replaced and a "foreign" file with the same name is
+  left alone. The tracks are copied from the same storage and never changed.
+  Sync music's removal never touches `LEARNING/`, and the Library, smart
+  playlists and the track count leave `LEARNING/` out so a study copy does not
+  double a track. The **Device** page lists what is in `LEARNING/`, marking the
+  files Listwright copied. (How the player's Language Study uses the folder has
+  not been checked on a real A55.)
+
 - **Art & lyrics check:** a read-only report (`internal/artcheck`, `internal/lrccheck`),
   on the **Lyrics & art** screen for the chosen folder and in the **Sync music**
   review for every PC library folder. It flags tracks with no embedded art,

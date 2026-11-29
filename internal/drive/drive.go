@@ -201,14 +201,25 @@ func safeRel(rel string) bool {
 	return true
 }
 
-// musicRel is safeRel plus: the path lies inside the MUSIC folder (any
-// capitalisation). Nothing outside it is ever recorded or removed.
+// musicRel is safeRel plus: the path lies inside the MUSIC folder or the
+// LEARNING folder (Language Study), any capitalisation. Nothing outside those
+// two is ever recorded or removed.
 func musicRel(rel string) bool {
 	if !safeRel(rel) {
 		return false
 	}
 	first, rest, ok := strings.Cut(filepath.ToSlash(rel), "/")
-	return ok && rest != "" && strings.EqualFold(first, "MUSIC")
+	return ok && rest != "" && (strings.EqualFold(first, "MUSIC") || strings.EqualFold(first, LearningDir))
+}
+
+// LearningDir is the folder at the storage root the player's Language Study
+// feature reads. "Send to Language Study" copies into it.
+const LearningDir = "LEARNING"
+
+// InLearning reports whether rel lies inside the LEARNING folder.
+func InLearning(rel string) bool {
+	first, rest, ok := strings.Cut(filepath.ToSlash(rel), "/")
+	return ok && rest != "" && strings.EqualFold(first, LearningDir)
 }
 
 // Music returns the record of a file Sync music copied to rel.

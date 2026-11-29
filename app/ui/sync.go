@@ -302,3 +302,45 @@ func (a *App) SyncStatus() SyncStatus {
 	}
 	return a.sy.last
 }
+
+// StudyPlan plans "Send to Language Study": copy the tracks at paths (relative to
+// the storage root, as the Library lists them) into the LEARNING folder. It
+// writes nothing. The returned plan is reviewed and started like a sync (SyncStart).
+func (a *App) StudyPlan(root string, paths []string) (*SyncPlanView, error) {
+	if err := a.writeBlocked(root); err != nil {
+		return nil, err
+	}
+	c, err := a.scan(root, false)
+	if err != nil {
+		return nil, err
+	}
+	known := map[string]string{}
+	for _, t := range c.tracks {
+		known[strings.ToLower(t.Path)] = t.Path
+	}
+	real := make([]string, 0, len(paths))
+	for _, p := range paths {
+		r, ok := known[strings.ToLower(p)]
+		if !ok {
+			return nil, errors.New(p + " is not a track on this storage")
+		}
+		real = append(real, r)
+	}
+	p, err := musicsync.BuildStudy(root, real, musicsync.DefaultEnv())
+	if err != nil {
+		return nil, err
+	}
+	a.sy.mu.Lock()
+	if a.sy.pending == nil {
+		a.sy.pending = map[string]*musicsync.Plan{}
+	}
+	for id, old := range a.sy.pending {
+		if strings.EqualFold(old.Root, root) {
+			delete(a.sy.pending, id)
+		}
+	}
+	a.sy.pending[p.ID] = p
+	a.sy.mu.Unlock()
+	list, more := p.List(300)
+	return &SyncPlanView{Plan: p, List: list, More: more}, nil
+}

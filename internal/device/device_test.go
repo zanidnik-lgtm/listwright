@@ -83,3 +83,26 @@ func TestMusicDirAnyCase(t *testing.T) {
 		t.Fatalf("MusicDir = %q", MusicDir(root))
 	}
 }
+
+func TestLearningFolderIsListedAndOursIsMarked(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, "MUSIC"), 0o755)
+	os.MkdirAll(filepath.Join(root, "learning", "Fr"), 0o755)
+	os.WriteFile(filepath.Join(root, "learning", "Fr", "a.mp3"), []byte("12345"), 0o644)
+	os.WriteFile(filepath.Join(root, "learning", "b.mp3"), []byte("12"), 0o644)
+	d, _ := drive.Open(root)
+	d.RecordMusic(drive.MusicEntry{Path: "learning/Fr/a.mp3", Size: 5, Kind: "audio"})
+	d.Flush()
+	l := Inspect(root).Learning
+	if l.Dir != "learning" || l.Files != 2 || l.Bytes != 7 || len(l.Items) != 2 {
+		t.Fatalf("%+v", l)
+	}
+	for _, it := range l.Items {
+		if it.Ours != (it.Path == "learning/Fr/a.mp3") {
+			t.Fatalf("ours flag wrong: %+v", it)
+		}
+	}
+	if none := Inspect(t.TempDir()).Learning; none.Dir != "" || none.Files != 0 {
+		t.Fatalf("%+v", none)
+	}
+}

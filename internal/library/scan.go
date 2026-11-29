@@ -64,6 +64,11 @@ func Scan(root string) ([]Track, map[string]error, error) {
 			if p != root && (strings.HasPrefix(name, ".") || skipDirs[strings.ToLower(name)]) {
 				return fs.SkipDir
 			}
+			// The player's Language Study folder is not part of the music library:
+			// it would double every track in smart playlists.
+			if filepath.Dir(p) == root && strings.EqualFold(name, "LEARNING") {
+				return fs.SkipDir
+			}
 			return nil
 		}
 		ext := strings.ToLower(filepath.Ext(name))

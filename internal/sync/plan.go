@@ -311,7 +311,7 @@ func Build(sc *Scan, root string, o Options, env Env) (*Plan, error) {
 	}
 	var removals []Item
 	for _, e := range d.MusicEntries() {
-		if desired[lk(e.Path)] {
+		if desired[lk(e.Path)] || drive.InLearning(e.Path) { // Language Study copies are not part of the MUSIC mirror
 			continue
 		}
 		if e.From == "" || !libSet[lk(filepath.Clean(e.From))] || !strings.HasPrefix(lk(e.Path), lk(music)+"/") {
