@@ -94,7 +94,7 @@ const current = () => state.storages.find(s => s.root === state.root) || null;
 function renderNav() {
   const nav = document.getElementById('nav');
   nav.replaceChildren(...SCREENS.map(([id, label]) =>
-    h('button', { class: 'nav' + (state.screen === id ? ' on' : ''), type: 'button', onclick: () => go(id) },
+    h('button', { class: 'nav' + (state.screen === id ? ' on' : ''), type: 'button', onclick: () => showScreen(id) },
       label,
       id === 'library' && current() ? h('span', { class: 'n' }, fmt(current().tracks)) : null,
       id === 'smart' && state.edit ? h('span', { class: 'n' }, state.edit.file.playlists.length) : null)));
@@ -104,7 +104,7 @@ function renderNav() {
   document.getElementById('cur').textContent = c ? storageName(c) + (c.label ? ' (' + c.label + ')' : '') + '  ' + c.root : (state.root || 'No storage chosen');
 }
 
-function go(screen) {
+function showScreen(screen) {
   state.screen = screen;
   renderNav();
   const main = document.getElementById('main');
@@ -130,7 +130,7 @@ function needStorage(content) {
   if (current()) return false;
   content.replaceChildren(h('div', { class: 'empty' },
     'No storage chosen. ',
-    h('button', { class: 'btn', type: 'button', onclick: () => go('device') }, 'Go to Device')));
+    h('button', { class: 'btn', type: 'button', onclick: () => showScreen('device') }, 'Go to Device')));
   return true;
 }
 
@@ -160,9 +160,9 @@ async function refreshStorages() {
 /* ---------------------------------------------------------------- Device */
 
 async function viewDevice(main, live) {
-  const rescan = h('button', { class: 'btn', type: 'button', onclick: () => go('device') }, 'Rescan');
+  const rescan = h('button', { class: 'btn', type: 'button', onclick: () => showScreen('device') }, 'Rescan');
   const pick = h('button', { class: 'btn', type: 'button', onclick: async () => {
-    try { const s = await call('PickFolder'); if (s) { await refreshStorages(); chooseStorage(s.root); go('device'); } } catch (e) { alert(msg(e)); }
+    try { const s = await call('PickFolder'); if (s) { await refreshStorages(); chooseStorage(s.root); showScreen('device'); } } catch (e) { alert(msg(e)); }
   } }, 'Pick folder…');
   const { head, content } = frame(main, 'Looking for players…', rescan, pick);
   content.append(busy('Reading the drives'));
@@ -206,26 +206,26 @@ function storeCard(s) {
         h('span', null, p.name), h('span', { class: 'num' }, fmt(p.tracks)))) : h('div', { class: 'note' }, 'None yet.')),
     s.root === state.root
       ? h('span', { class: 'pill' }, 'In use')
-      : h('button', { class: 'btn', type: 'button', onclick: () => { chooseStorage(s.root); go('device'); } }, 'Use this storage'));
+      : h('button', { class: 'btn', type: 'button', onclick: () => { chooseStorage(s.root); showScreen('device'); } }, 'Use this storage'));
 }
 
 function styleCta() {
   if (state.styleSet) {
     return h('div', { class: 'cta ok' }, h('span', { class: 'led' }),
       h('div', null, h('b', null, 'Playlist format set'), h('p', null, 'The spelling found by the probe is saved and used for every build.')),
-      h('button', { class: 'btn', type: 'button', onclick: () => go('probe') }, 'Run the probe again'));
+      h('button', { class: 'btn', type: 'button', onclick: () => showScreen('probe') }, 'Run the probe again'));
   }
   return h('div', { class: 'cta' }, h('span', { class: 'led warn' }),
     h('div', null, h('b', null, 'Playlist format not verified on this player'),
       h('p', null, 'The firmware’s accepted spelling (extension, BOM, slashes, paths) is not known yet. Listwright writes ten test playlists and asks which ones play.')),
-    h('button', { class: 'btn pri', type: 'button', onclick: () => go('probe') }, 'Run format probe'));
+    h('button', { class: 'btn pri', type: 'button', onclick: () => showScreen('probe') }, 'Run format probe'));
 }
 
 /* --------------------------------------------------------------- Library */
 
 async function viewLibrary(main, live) {
   const search = h('input', { type: 'search', placeholder: 'Search artist, album or track', 'aria-label': 'Search', style: 'width:300px' });
-  const { content } = frame(main, 'Library', storagePicker(() => go('library')), search);
+  const { content } = frame(main, 'Library', storagePicker(() => showScreen('library')), search);
   if (needStorage(content)) return;
   content.classList.add('fill');
   content.append(busy('Reading tags from ' + fmt(current().tracks) + ' tracks. A big library takes a minute the first time.'));
@@ -238,7 +238,7 @@ async function viewLibrary(main, live) {
       h('span', { class: 'pill mute' }, fmt(sum.tracks) + ' tracks'),
       sum.problems ? h('span', { class: 'pill warn', title: 'Listed by file name' }, sum.problems + ' without readable tags') : null,
       info, h('span', { class: 'sp' }),
-      h('button', { class: 'btn', type: 'button', onclick: async () => { content.replaceChildren(busy('Scanning again')); await call('ScanLibrary', state.root, true); go('library'); } }, 'Rescan library')),
+      h('button', { class: 'btn', type: 'button', onclick: async () => { content.replaceChildren(busy('Scanning again')); await call('ScanLibrary', state.root, true); showScreen('library'); } }, 'Rescan library')),
     h('div', { class: 'card lib' }, tree));
 
   let timer = 0;
@@ -309,7 +309,7 @@ async function viewSmart(main, live) {
 
   const revert = h('button', { class: 'btn', type: 'button' }, 'Revert');
   const save = h('button', { class: 'btn pri', type: 'button' }, 'Save rule');
-  const { head, content } = frame(main, 'Smart playlist', storagePicker(() => go('smart')), revert, save);
+  const { head, content } = frame(main, 'Smart playlist', storagePicker(() => showScreen('smart')), revert, save);
   content.classList.add('fill');
 
   // The rule being edited is a copy; Save writes it into the file and the file to disk.
@@ -333,12 +333,12 @@ async function viewSmart(main, live) {
         ed.file.playlists.splice(ed.idx, 1);
         ed.idx = Math.min(ed.idx, ed.file.playlists.length - 1);
         try { await call('SaveRules', ed.file); ed.saved = JSON.stringify(ed.file); } catch (e) { status.textContent = msg(e); }
-        go('smart');
+        showScreen('smart');
       } }, 'Delete'));
   }
 
   // Switching rules keeps unsaved edits in memory (Save writes them, Revert drops them).
-  function pickRule(i) { if (rule && ed.idx >= 0) ed.file.playlists[ed.idx] = normalize(rule); ed.idx = i; go('smart'); }
+  function pickRule(i) { if (rule && ed.idx >= 0) ed.file.playlists[ed.idx] = normalize(rule); ed.idx = i; showScreen('smart'); }
 
   function form() {
     if (!rule) {
@@ -425,7 +425,7 @@ async function viewSmart(main, live) {
   }
 
   revert.addEventListener('click', () => {
-    ed.file = JSON.parse(ed.saved); ed.idx = Math.min(ed.idx, ed.file.playlists.length - 1); go('smart');
+    ed.file = JSON.parse(ed.saved); ed.idx = Math.min(ed.idx, ed.file.playlists.length - 1); showScreen('smart');
   });
   save.addEventListener('click', async () => {
     ed.file.playlists[ed.idx] = normalize(rule);
@@ -456,9 +456,9 @@ function normalize(r) {
 /* ----------------------------------------------------------------- Write */
 
 async function viewWrite(main, live) {
-  const again = h('button', { class: 'btn', type: 'button', onclick: () => go('write') }, 'Review again');
+  const again = h('button', { class: 'btn', type: 'button', onclick: () => showScreen('write') }, 'Review again');
   const c = current();
-  const { content } = frame(main, c ? 'Review changes to ' + storageName(c) : 'Review changes', storagePicker(() => go('write')), again);
+  const { content } = frame(main, c ? 'Review changes to ' + storageName(c) : 'Review changes', storagePicker(() => showScreen('write')), again);
   if (needStorage(content)) return;
   content.append(busy('Comparing your rules with the player. Reading tags the first time can take a minute.'));
   const p = await call('ReviewPlan', state.root);
@@ -520,7 +520,7 @@ async function viewWrite(main, live) {
   content.replaceChildren(
     !state.styleSet ? h('div', { class: 'cta', style: 'margin:0 0 16px' }, h('span', { class: 'led warn' }),
       h('div', null, h('b', null, 'Playlist format not verified'), h('p', null, 'These playlists use the best-guess spelling. Run the format probe once to find what your player accepts.')),
-      h('button', { class: 'btn', type: 'button', onclick: () => go('probe') }, 'Run format probe')) : null,
+      h('button', { class: 'btn', type: 'button', onclick: () => showScreen('probe') }, 'Run format probe')) : null,
     h('div', { class: 'review' }, left, right));
   main.append(foot);
 }
@@ -530,7 +530,7 @@ async function viewWrite(main, live) {
 async function viewProbe(main, live) {
   const pr = state.probe;
   const c = current();
-  const { content } = frame(main, 'Format probe', storagePicker(() => { resetProbe(); go('probe'); }));
+  const { content } = frame(main, 'Format probe', storagePicker(() => { resetProbe(); showScreen('probe'); }));
   if (needStorage(content)) return;
   if (!pr.variants) pr.variants = await call('ProbeVariants', state.root);
   if (!live()) return;
@@ -538,7 +538,7 @@ async function viewProbe(main, live) {
   const steps = h('div', { class: 'steps' }, names.map((n, i) => h('div', { class: 'step' + (pr.step > i + 1 ? ' done' : pr.step === i + 1 ? ' cur' : '') }, h('span', { class: 'n' }, i + 1), n)));
   const body = h('div', { class: 'col' });
   content.replaceChildren(steps, body);
-  const next = n => () => { pr.step = n; go('probe'); };
+  const next = n => () => { pr.step = n; showScreen('probe'); };
   const err = h('div', { class: 'err', role: 'alert', hidden: true });
   const fail = e => { err.hidden = false; err.textContent = msg(e); };
 
@@ -550,7 +550,7 @@ async function viewProbe(main, live) {
       h('div', { style: 'display:flex;gap:10px;align-items:center' },
         h('button', { class: 'btn led', type: 'button', onclick: async e => {
           e.target.disabled = true; err.hidden = true;
-          try { await call('ProbeWrite', state.root); pr.step = 2; go('probe'); } catch (x) { e.target.disabled = false; fail(x); }
+          try { await call('ProbeWrite', state.root); pr.step = 2; showScreen('probe'); } catch (x) { e.target.disabled = false; fail(x); }
         } }, 'Write ' + pr.variants.length + ' probes to ' + storageName(c)),
         h('button', { class: 'btn', type: 'button', onclick: next(3) }, 'I already did this'),
         h('span', { class: 'note', style: 'margin:0' }, 'Only the probe files and an answer sheet are written, and they are recorded in .listwright.json so they can be removed.')));
@@ -579,13 +579,13 @@ async function viewProbe(main, live) {
       h('div', { style: 'display:flex;gap:10px' }, h('button', { class: 'btn', type: 'button', onclick: next(2) }, 'Back'), h('span', { class: 'sp' }),
         h('button', { class: 'btn pri', type: 'button', onclick: async () => {
           err.hidden = true;
-          try { pr.choice = await call('ProbeChoose', state.root, probeResults()); pr.saved = false; pr.step = 4; go('probe'); } catch (x) { fail(x); }
+          try { pr.choice = await call('ProbeChoose', state.root, probeResults()); pr.saved = false; pr.step = 4; showScreen('probe'); } catch (x) { fail(x); }
         } }, 'See result')));
   } else {
     const ch = pr.choice, s = ch.style;
     const saveBtn = h('button', { class: 'btn led', type: 'button', disabled: pr.saved }, pr.saved ? 'Saved' : 'Save as default style');
     saveBtn.addEventListener('click', async () => {
-      try { await call('ProbeSave', state.root, probeResults()); pr.saved = true; state.styleSet = true; go('probe'); } catch (x) { fail(x); }
+      try { await call('ProbeSave', state.root, probeResults()); pr.saved = true; state.styleSet = true; showScreen('probe'); } catch (x) { fail(x); }
     });
     const dirText = ch.dir === '' ? 'the MUSIC folder' : ch.dir === '.' ? 'the drive root' : ch.dir;
     body.append(h('div', { class: 'card result', style: 'max-width:560px' },
@@ -600,7 +600,7 @@ async function viewProbe(main, live) {
       pr.saved ? h('div', { style: 'display:flex;flex-direction:column;gap:8px' },
         h('div', { class: 'note', style: 'margin:0' }, 'Saved in the Listwright config folder; every build now uses it.' + (pr.removed ? '' : ' The probe playlists are still on the player.')),
         pr.removed ? h('div', { class: 'note', style: 'margin:0' }, 'Removed ' + pr.removed.length + ' probe files.')
-          : h('button', { class: 'btn', type: 'button', onclick: async () => { try { pr.removed = await call('ProbeRemove', state.root); go('probe'); } catch (x) { fail(x); } } }, 'Remove the probes from the player')) : null,
+          : h('button', { class: 'btn', type: 'button', onclick: async () => { try { pr.removed = await call('ProbeRemove', state.root); showScreen('probe'); } catch (x) { fail(x); } } }, 'Remove the probes from the player')) : null,
       h('button', { class: 'btn', type: 'button', onclick: next(3) }, 'Back')));
   }
 }
@@ -628,5 +628,5 @@ function applyTheme(mode) {
     applyTheme(mode);
   });
   try { state.info = await call('Info'); document.getElementById('ver').textContent = 'v' + state.info.version; } catch (e) { /* shown by the first screen */ }
-  go('device');
+  showScreen('device');
 })();

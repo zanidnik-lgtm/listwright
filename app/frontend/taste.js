@@ -24,7 +24,7 @@ const KIND_LABEL = { list: 'Pasted list', exportify: 'Exportify CSV', ytmusic: '
 async function viewTaste(main, live) {
   const T = tasteState;
   const send = h('button', { class: 'btn pri', type: 'button', id: 'tsend', disabled: true }, 'Send to write review');
-  const { content } = frame(main, 'From your taste', storagePicker(() => { T.proposals = null; go('taste'); }), send);
+  const { content } = frame(main, 'From your taste', storagePicker(() => { T.proposals = null; showScreen('taste'); }), send);
   if (needStorage(content)) return;
   content.classList.add('fill');
   content.style.gap = '14px';
@@ -102,7 +102,7 @@ async function viewTaste(main, live) {
     const head = h('div', { style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, h('span', { class: 'label' }, 'Suggested playlists'), h('span', { class: 'sp' }), tags, build);
     const body = [];
     if (keyMissing) body.push(h('div', { class: 'warnbox', role: 'alert' }, h('span', { class: 'led warn', style: 'margin-top:6px' }), h('div', null, 'The Last.fm engine needs your own API key. ',
-      h('button', { class: 'btn', type: 'button', onclick: () => go('settings') }, 'Open Settings'))));
+      h('button', { class: 'btn', type: 'button', onclick: () => showScreen('settings') }, 'Open Settings'))));
     if (T.proposals && !T.proposals.length) body.push(h('div', { class: 'empty' }, 'Nothing could be built: none of the seed tracks or similar artists are in this storage’s library.'));
     (T.proposals || []).forEach((p, i) => body.push(proposalCard(p, i)));
     if (T.proposals && T.proposals.length) body.push(h('div', { class: 'note', style: 'margin:0' }, 'Nothing is written to the player until you approve it on the write review screen.'));
@@ -138,7 +138,7 @@ async function viewTaste(main, live) {
   send.addEventListener('click', async () => {
     const items = [...T.picked].sort((a, b) => a - b).map(i => ({ name: T.proposals[i].name, paths: T.proposals[i].tracks.map(t => t.path) }));
     const names = await guard(() => call('TasteSend', state.root, items));
-    if (names) { state.plan = null; go('write'); }
+    if (names) { state.plan = null; showScreen('write'); }
   });
 
   function drawAll() { drawSeeds(); drawSuggestions(); }

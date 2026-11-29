@@ -66,8 +66,8 @@ function libAlbum(al, add) {
 
 async function viewManual(main, live) {
   const c0 = current();
-  const wr = h('button', { class: 'btn led', type: 'button', onclick: () => go('write') }, 'Review and write…');
-  const { content } = frame(main, 'Manual playlists', storagePicker(() => go('manual')), wr);
+  const wr = h('button', { class: 'btn led', type: 'button', onclick: () => showScreen('write') }, 'Review and write…');
+  const { content } = frame(main, 'Manual playlists', storagePicker(() => showScreen('manual')), wr);
   if (needStorage(content)) return;
   content.classList.add('fill');
   content.append(busy('Reading tags from ' + fmt(c0.tracks) + ' tracks.'));

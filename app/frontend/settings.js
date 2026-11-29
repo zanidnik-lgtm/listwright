@@ -43,11 +43,11 @@ async function viewSettings(main, live) {
     const v = keyIn.value.trim();
     if (!v) { status.textContent = 'Paste a key first.'; return; }
     const r = await save({ lastfmKey: v }, 'Last.fm key saved on this computer.');
-    if (r) { keyIn.value = ''; go('settings'); }
+    if (r) { keyIn.value = ''; showScreen('settings'); }
   } }, 'Save key');
   const clearBtn = h('button', { class: 'btn', type: 'button', id: 'lfclear', disabled: !sv.lastfmKeySet, onclick: async () => {
     const r = await save({ clearLastfmKey: true }, 'Last.fm key removed.');
-    if (r) go('settings');
+    if (r) showScreen('settings');
   } }, 'Remove key');
 
   content.append(h('div', { class: 'two', style: 'grid-template-columns:200px 1fr;height:auto' },
