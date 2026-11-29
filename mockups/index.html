@@ -1,0 +1,443 @@
+<title>Mixdeck Desktop</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Sora:wght@300;400;600&display=swap">
+<style>
+/* Layout: five fixed 1200x760 desktop windows stacked on a quiet bench, each in its own horizontal scroller.
+   Palette: faceplate (silver-blue / graphite), ink, led (green phosphor: ok/active), tape (rust: warn/probe), line. */
+:root{
+  --bench:#d5dadd; --face:#eef0f1; --panel:#e2e6e8; --inset:#f8f9f9; --ink:#1d2528; --ink2:#566166; --line:#c4cbcf;
+  --led:#1f7a5a; --led-bg:#d3eadf; --tape:#b3471f; --tape-bg:#f6dccf; --shadow:0 18px 50px rgba(20,30,35,.18);
+  --f-body:'Instrument Sans',system-ui,sans-serif; --f-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace; --f-disp:'Sora',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bench:#0d1214; --face:#171e21; --panel:#1e272a; --inset:#11181a; --ink:#e3e9ea; --ink2:#8d9ba0; --line:#2c373b;
+  --led:#5fd0a0; --led-bg:#17392d; --tape:#ec8a62; --tape-bg:#3a2218; --shadow:0 18px 50px rgba(0,0,0,.5); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bench:#0d1214; --face:#171e21; --panel:#1e272a; --inset:#11181a; --ink:#e3e9ea; --ink2:#8d9ba0; --line:#2c373b;
+  --led:#5fd0a0; --led-bg:#17392d; --tape:#ec8a62; --tape-bg:#3a2218; --shadow:0 18px 50px rgba(0,0,0,.5); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bench);color:var(--ink);font:14px/1.45 var(--f-body);margin:0}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px;max-width:1280px;margin:0 auto}
+.top{display:flex;gap:16px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:28px}
+.top h1{font:400 44px/1 var(--f-disp);margin:0}
+.top p{margin:6px 0 0;color:var(--ink2);max-width:60ch}
+button,select,input{font:inherit;color:inherit}
+.btn{white-space:nowrap;flex:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--ink2)}
+.btn.pri{background:var(--ink);color:var(--face);border-color:var(--ink)}
+.btn.led{background:var(--led);color:var(--face);border-color:var(--led);font-weight:600}
+:focus-visible{outline:2px solid var(--led);outline-offset:2px}
+.label{font:500 11px/1 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--ink2)}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.shot{margin-bottom:44px}
+.shot>.label{display:block;margin-bottom:10px}
+.scroll{overflow-x:auto;padding-bottom:6px}
+.win{width:1200px;height:760px;background:var(--face);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.bar{height:38px;flex:none;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;border:1px solid var(--ink2);opacity:.6}
+.bar b{font:500 12px var(--f-mono);letter-spacing:.06em}
+.sp{flex:1}
+.body{flex:1;display:flex;min-height:0}
+.side{width:210px;flex:none;border-right:1px solid var(--line);background:var(--panel);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:8px;font:400 26px/1 var(--f-disp);padding:0 6px 14px}
+.nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;color:var(--ink2)}
+.nav.on{background:var(--face);color:var(--ink);box-shadow:inset 3px 0 0 var(--led)}
+.nav .n{margin-left:auto;font:11px var(--f-mono)}
+.side .foot{margin-top:auto;padding:10px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink2)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.head{padding:18px 28px 14px;display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line)}
+.head h2{margin:0;font:400 30px/1.1 var(--f-disp)}
+.led{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--led);box-shadow:0 0 0 3px var(--led-bg);flex:none}
+.led.warn{background:var(--tape);box-shadow:0 0 0 3px var(--tape-bg)}
+.pill{display:inline-flex;align-items:center;gap:6px;font:500 11px var(--f-mono);letter-spacing:.05em;padding:3px 8px;border-radius:99px;background:var(--led-bg);color:var(--led);white-space:nowrap}
+.pill.warn{background:var(--tape-bg);color:var(--tape)}.pill.mute{background:var(--panel);color:var(--ink2)}
+.content{flex:1;min-height:0;padding:22px 28px;overflow:hidden}
+.card{background:var(--inset);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font:500 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);padding:8px 12px;border-bottom:1px solid var(--line)}
+td{padding:7px 12px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+input[type=text],input[type=number],select{background:var(--inset);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--inset);padding:6px 14px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--face)}
+.meter{height:8px;background:var(--panel);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.meter i{display:block;height:100%;background:var(--led)}
+.stores{display:grid;grid-template-columns:170px 1fr 1fr;gap:20px;transition:opacity .2s}
+.stores.off .store,.stores.off+.note,.stores.off~.cta{opacity:.3}
+.devcard{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding-top:6px}
+.dev-big svg{height:290px;width:auto;display:block}
+.dev-sm svg{height:38px;width:auto;display:block}
+.foot .dev-sm{flex:none}
+.dn,.dn2{font:500 12px var(--f-mono)}
+.switch{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.switch select{padding:6px 10px}
+.eng{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.eng label{display:flex;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--inset);cursor:pointer}
+.eng label:has(input:checked){border-color:var(--led);box-shadow:inset 3px 0 0 var(--led)}
+.eng input{accent-color:var(--led);margin-top:3px}
+.eng small{display:block;color:var(--ink2)}
+.src{display:flex;gap:10px;align-items:center;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--inset);margin-bottom:6px}
+.src span{flex:1;min-width:0}.src small{display:block;color:var(--ink2)}
+.seed{padding:7px 14px;border-bottom:1px solid var(--line)}.seed:last-child{border:0}
+.seed .meter{margin-top:6px}
+.res{margin-bottom:4px}
+.res h4{margin:0;font:600 16px var(--f-body)}
+.rt{display:flex;gap:10px;align-items:center;padding:4px 14px}
+.rt.miss{color:var(--ink2);font-style:italic}
+.rt.miss b{font-weight:400}
+.store{padding:20px;display:flex;flex-direction:column;gap:14px}
+.store h3{margin:0;font:400 24px var(--f-disp)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stats div{display:flex;flex-direction:column;gap:4px}.stats b{font:500 20px var(--f-mono)}
+.pl{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.pl span:nth-child(2){flex:1}
+.cta{margin-top:16px;display:flex;align-items:center;gap:18px;padding:16px 20px;border:1px solid var(--tape);background:var(--tape-bg);border-radius:8px}
+.cta p{margin:2px 0 0;color:var(--ink2)}.cta div{flex:1}
+.note{color:var(--ink2);font-size:12px;margin-top:12px}
+.two{display:grid;grid-template-columns:520px 1fr;gap:24px;height:100%}
+.col{display:flex;flex-direction:column;gap:14px;min-height:0}
+.field{display:flex;flex-direction:column;gap:6px}
+.crow{display:grid;grid-template-columns:130px 140px 1fr 28px;gap:8px;align-items:center}
+.x{border:0;background:none;color:var(--ink2);cursor:pointer;font-size:18px}
+.warnbox{border:1px solid var(--tape);background:var(--tape-bg);border-radius:8px;padding:10px 14px;display:flex;gap:10px}
+.preview{flex:1;min-height:0;overflow:hidden}
+.count{font:400 40px/1 var(--f-disp)}
+.lib{width:400px;flex:none}.tree{flex:1;overflow:hidden;padding:6px 0}
+.t{padding:5px 12px;display:flex;align-items:center;gap:8px}
+.t.l1{padding-left:30px}.t.l2{padding-left:50px;cursor:grab}.t:hover{background:var(--panel)}
+.tw{font:11px var(--f-mono);color:var(--ink2)}
+.t.l2 .add{margin-left:auto;opacity:0;border:1px solid var(--line);background:var(--face);border-radius:4px;cursor:pointer}
+.t.l2:hover .add,.t.l2 .add:focus-visible{opacity:1}
+.drop{flex:1;min-width:0}
+.row{display:flex;gap:10px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--line);background:var(--inset);cursor:grab}
+.row .g{color:var(--ink2);letter-spacing:-2px}.row .tt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.over{box-shadow:inset 0 2px 0 var(--led)}
+.steps{display:flex;margin-bottom:18px}
+.step{flex:1;padding:10px 14px;border-bottom:3px solid var(--line);color:var(--ink2);display:flex;gap:10px;align-items:center}
+.step.done{border-color:var(--led);color:var(--ink)}.step.cur{border-color:var(--ink);color:var(--ink);font-weight:600}
+.step .n{font:500 12px var(--f-mono);width:22px;height:22px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center}
+.pr{display:grid;grid-template-columns:48px 1fr 80px 80px;gap:10px;align-items:center;padding:7px 14px;border-bottom:1px solid var(--line)}
+.pr:last-child{border:0}
+.chk{display:flex;justify-content:center}
+input[type=checkbox]{accent-color:var(--led);width:16px;height:16px}
+.result{padding:20px;display:flex;flex-direction:column;gap:12px;align-self:start}
+.mono{font:13px var(--f-mono)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px}.kv span:nth-child(odd){color:var(--ink2)}
+.grp{margin-bottom:14px}.gh{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.dl{display:flex;gap:12px;align-items:center;padding:7px 14px;border-bottom:1px solid var(--line)}
+.dl:last-child{border:0}.sym{font:600 14px var(--f-mono);width:16px;text-align:center}
+.add-c{color:var(--led)}.upd-c{color:var(--tape)}.same-c{color:var(--ink2)}
+.foot2{border-top:1px solid var(--line);padding:14px 28px;display:flex;align-items:center;gap:14px;background:var(--panel)}
+</style>
+<div class="wrap">
+ <div class="top">
+  <div><h1>Mixdeck</h1><p>Desktop window mockups. Playlists for the NW-A55, written to its storage as a plain USB drive. Five screens at 1200 by 760 with sample data.</p></div>
+  <div class="switch"><span class="label">Device state</span>
+   <select id="dm" aria-label="Device model"><option value="a55">NW-A55 &middot; 16 GB</option><option value="zx">NW-ZX300 family &middot; 64 GB</option><option value="none">No player connected</option></select>
+   <select id="dc" aria-label="Colour"><option value="grey">Grey</option><option value="black">Black</option><option value="blue">Blue</option><option value="red">Red</option><option value="green">Ash green</option></select>
+   <button class="btn" id="theme" type="button">Switch theme</button></div>
+ </div>
+
+ <section class="shot"><span class="label">1 &middot; Device</span><div class="scroll"><div class="win">
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>MIXDECK</b><span class="sp"></span><span class="label">v0.2</span></div>
+  <div class="body">
+   <aside class="side">
+    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Mixdeck</div>
+    <div class="nav on">Device</div><div class="nav">Library <span class="n">11,794</span></div><div class="nav">Smart playlists <span class="n">4</span></div><div class="nav">Manual playlists <span class="n">3</span></div><div class="nav">Sync</div><div class="nav">From your taste</div><div class="nav">Format probe</div>
+    <div class="foot"><span class="dev-sm"></span><span class="dn"></span></div>
+   </aside>
+   <div class="main">
+    <div class="head"><h2 id="h2dev">NW-A55 is connected</h2><span class="pill" id="detpill"><span class="led"></span>DETECTED AS E:\</span><span class="sp"></span><button class="btn" type="button">Rescan</button></div>
+    <div class="content">
+     <div class="stores" id="stores"><div class="devcard"><div class="dev-big"></div><b class="dn2"></b><span class="note" id="devhint" style="margin:0"></span></div>
+      <div class="card store">
+       <div style="display:flex;align-items:center;gap:10px"><h3>Internal memory</h3><span class="pill mute">STORAGE A</span></div>
+       <div class="stats"><div><span class="label">Tracks</span><b>2,184</b></div><div><span class="label">Free</span><b>7.4 GB</b></div><div><span class="label">Of</span><b>12.6 GB</b></div></div>
+       <div class="meter"><i style="width:41%"></i></div>
+       <div><span class="label">Playlists on this storage &middot; 3</span>
+        <div class="pl" style="margin-top:8px"><span class="pill">SMART</span><span>Recently added</span><span class="num">86</span></div>
+        <div class="pl"><span class="pill">SMART</span><span>Jazz - 50s and 60s</span><span class="num">412</span></div>
+        <div class="pl"><span class="pill mute">FOREIGN</span><span>Morning train.m3u</span><span class="num">23</span></div></div>
+      </div>
+      <div class="card store">
+       <div style="display:flex;align-items:center;gap:10px"><h3>microSD card</h3><span class="pill mute">STORAGE B</span></div>
+       <div class="stats"><div><span class="label">Tracks</span><b>9,610</b></div><div><span class="label">Free</span><b>118 GB</b></div><div><span class="label">Of</span><b>256 GB</b></div></div>
+       <div class="meter"><i style="width:54%"></i></div>
+       <div><span class="label">Playlists on this storage &middot; 5</span>
+        <div class="pl" style="margin-top:8px"><span class="pill">SMART</span><span>Hi-res only</span><span class="num">1,284</span></div>
+        <div class="pl"><span class="pill">SMART</span><span>Random 100</span><span class="num">100</span></div>
+        <div class="pl"><span class="pill">MANUAL</span><span>Night drive</span><span class="num">34</span></div>
+        <div class="pl"><span class="pill">MANUAL</span><span>Bristol, 1991 to 1998</span><span class="num">47</span></div>
+        <div class="pl"><span class="pill mute">FOREIGN</span><span>Road trip.m3u</span><span class="num">61</span></div></div>
+      </div>
+     </div>
+     <p class="note">A playlist can only list tracks from its own storage, so Mixdeck builds each storage separately. Foreign playlists were not written by Mixdeck and are never changed.</p>
+     <div class="cta"><span class="led warn"></span><div><b>Playlist format not verified on this player</b><p>The firmware's accepted spelling (extension, BOM, slashes, paths) is not known yet. Mixdeck writes ten test playlists and asks which ones appear.</p></div><button class="btn pri" type="button">Run format probe</button></div>
+    </div>
+   </div>
+  </div>
+ </div></div></section>
+
+ <section class="shot"><span class="label">2 &middot; Smart playlist editor &middot; use the button to see the over-999 state</span><div class="scroll"><div class="win">
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>MIXDECK</b><span class="sp"></span><span class="label">microSD card</span></div>
+  <div class="body">
+   <aside class="side">
+    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Mixdeck</div>
+    <div class="nav">Device</div><div class="nav">Library <span class="n">11,794</span></div><div class="nav on">Smart playlists <span class="n">4</span></div><div class="nav">Manual playlists <span class="n">3</span></div><div class="nav">Sync</div><div class="nav">From your taste</div><div class="nav">Format probe</div>
+    <div class="foot"><span class="dev-sm"></span><span class="dn"></span></div>
+   </aside>
+   <div class="main">
+    <div class="head"><h2>Smart playlist</h2><span class="sp"></span><button class="btn" type="button">Revert</button><button class="btn pri" type="button">Save rule</button></div>
+    <div class="content"><div class="two">
+     <div class="col">
+      <div class="field"><label class="label" for="pn">Name</label><input type="text" id="pn" value="Jazz - 50s and 60s"></div>
+      <div class="field"><span class="label">Match</span><div style="display:flex;align-items:center;gap:10px"><div class="seg" role="group" aria-label="Match mode"><button class="on" type="button">all</button><button type="button">any</button></div><span style="color:var(--ink2)">of these conditions</span></div></div>
+      <div class="field"><span class="label">Conditions</span>
+       <div class="crow"><select aria-label="field 1"><option>genre</option></select><select aria-label="op 1"><option>is</option></select><input type="text" value="Jazz" aria-label="value 1"><button class="x" type="button" aria-label="Remove">&times;</button></div>
+       <div class="crow"><select aria-label="field 2"><option>year</option></select><select aria-label="op 2"><option>gte</option></select><input type="text" value="1950" aria-label="value 2"><button class="x" type="button" aria-label="Remove">&times;</button></div>
+       <div class="crow"><select aria-label="field 3"><option>year</option></select><select aria-label="op 3"><option>lte</option></select><input type="text" value="1969" aria-label="value 3"><button class="x" type="button" aria-label="Remove">&times;</button></div>
+       <div><button class="btn" type="button">+ Add condition</button></div>
+       <div class="note" style="margin:0">title, artist, album, albumartist, genre, format and path take is, is_not, contains, not_contains (case-insensitive). year takes is, gte, lte. added takes within_days.</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+       <div class="field"><label class="label" for="so">Sort</label><select id="so"><option>year (oldest first)</option><option>album (album artist, album, disc, track)</option><option>path</option><option>added (newest first)</option><option>shuffle</option></select></div>
+       <div class="field"><label class="label" for="li">Limit (max 999)</label><input type="number" id="li" placeholder="no limit" max="999"></div>
+      </div>
+     </div>
+     <div class="col">
+      <div style="display:flex;align-items:end;gap:14px"><div class="count num" id="cnt">412</div><div style="padding-bottom:4px"><b>tracks match</b><div class="note" style="margin:0" id="cnt2">Fits on the player (limit 999).</div></div><span class="sp"></span><button class="btn" type="button" id="over" aria-pressed="false">Show over-999 state</button></div>
+      <div class="warnbox" id="wb" hidden><span class="led warn" style="margin-top:6px"></span><div><b>1,284 tracks match, the player holds 999.</b><div style="color:var(--ink2)">Only the first 999 in this sort order will be written. Set a limit or narrow the conditions to choose which ones.</div></div></div>
+      <div class="card preview"><table><thead><tr><th>Artist</th><th>Title</th><th>Album</th><th>Year</th></tr></thead><tbody>
+       <tr><td>Miles Davis</td><td>So What</td><td>Kind of Blue</td><td class="num">1959</td></tr>
+       <tr><td>Miles Davis</td><td>Freddie Freeloader</td><td>Kind of Blue</td><td class="num">1959</td></tr>
+       <tr><td>John Coltrane</td><td>Giant Steps</td><td>Giant Steps</td><td class="num">1960</td></tr>
+       <tr><td>Dave Brubeck Quartet</td><td>Take Five</td><td>Time Out</td><td class="num">1959</td></tr>
+       <tr><td>Bill Evans Trio</td><td>Waltz for Debby</td><td>Waltz for Debby</td><td class="num">1961</td></tr>
+       <tr><td>Charles Mingus</td><td>Goodbye Pork Pie Hat</td><td>Mingus Ah Um</td><td class="num">1959</td></tr>
+       <tr><td>Thelonious Monk</td><td>Round Midnight</td><td>Genius of Modern Music</td><td class="num">1957</td></tr>
+       <tr><td>Nina Simone</td><td>Feeling Good</td><td>I Put a Spell on You</td><td class="num">1965</td></tr>
+       <tr><td>Herbie Hancock</td><td>Cantaloupe Island</td><td>Empyrean Isles</td><td class="num">1964</td></tr>
+       <tr><td>Wayne Shorter</td><td>Footprints</td><td>Adam's Apple</td><td class="num">1966</td></tr>
+       <tr><td>Ahmad Jamal</td><td>Poinciana</td><td>But Not for Me</td><td class="num">1958</td></tr>
+      </tbody></table></div>
+     </div>
+    </div></div>
+   </div>
+  </div>
+ </div></div></section>
+
+ <section class="shot"><span class="label">3 &middot; Manual playlist editor &middot; drag tracks from the left, drag rows to reorder</span><div class="scroll"><div class="win">
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>MIXDECK</b><span class="sp"></span><span class="label">microSD card</span></div>
+  <div class="body">
+   <aside class="side">
+    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Mixdeck</div>
+    <div class="nav">Device</div><div class="nav">Library <span class="n">11,794</span></div><div class="nav">Smart playlists <span class="n">4</span></div><div class="nav on">Manual playlists <span class="n">3</span></div><div class="nav">Sync</div><div class="nav">From your taste</div><div class="nav">Format probe</div>
+    <div class="foot"><span class="dev-sm"></span><span class="dn"></span></div>
+   </aside>
+   <div class="main">
+    <div class="head"><h2>Manual playlist</h2><input type="text" value="Bristol, 1991 to 1998" aria-label="Playlist name" style="width:260px"><span class="sp"></span><button class="btn pri" type="button">Save playlist</button></div>
+    <div class="content" style="display:flex;gap:22px">
+     <div class="card lib col" style="gap:0"><div style="padding:10px"><input type="text" placeholder="Search artist, album or track" aria-label="Search" style="width:100%"></div>
+      <div class="tree" id="tree">
+       <div class="t"><span class="tw">&#9662;</span><b>Massive Attack</b><span class="tw" style="margin-left:auto">3 albums</span></div>
+       <div class="t l1"><span class="tw">&#9662;</span>Mezzanine <span class="tw">1998</span></div>
+       <div class="t l2" draggable="true" data-t="Massive Attack|Angel|Mezzanine"><span>Angel</span><button class="add" type="button" aria-label="Add Angel">+</button></div>
+       <div class="t l2" draggable="true" data-t="Massive Attack|Teardrop|Mezzanine"><span>Teardrop</span><button class="add" type="button" aria-label="Add Teardrop">+</button></div>
+       <div class="t l2" draggable="true" data-t="Massive Attack|Inertia Creeps|Mezzanine"><span>Inertia Creeps</span><button class="add" type="button" aria-label="Add Inertia Creeps">+</button></div>
+       <div class="t l1"><span class="tw">&#9656;</span>Protection <span class="tw">1994</span></div>
+       <div class="t l1"><span class="tw">&#9662;</span>Blue Lines <span class="tw">1991</span></div>
+       <div class="t l2" draggable="true" data-t="Massive Attack|Unfinished Sympathy|Blue Lines"><span>Unfinished Sympathy</span><button class="add" type="button" aria-label="Add Unfinished Sympathy">+</button></div>
+       <div class="t l2" draggable="true" data-t="Massive Attack|Safe from Harm|Blue Lines"><span>Safe from Harm</span><button class="add" type="button" aria-label="Add Safe from Harm">+</button></div>
+       <div class="t"><span class="tw">&#9656;</span><b>Portishead</b><span class="tw" style="margin-left:auto">2 albums</span></div>
+       <div class="t"><span class="tw">&#9656;</span><b>Radiohead</b><span class="tw" style="margin-left:auto">9 albums</span></div>
+       <div class="t"><span class="tw">&#9656;</span><b>Sigur R&oacute;s</b><span class="tw" style="margin-left:auto">6 albums</span></div>
+       <div class="t"><span class="tw">&#9656;</span><b>Tricky</b><span class="tw" style="margin-left:auto">2 albums</span></div>
+      </div></div>
+     <div class="drop col" style="gap:10px">
+      <div style="display:flex;align-items:center;gap:12px"><span class="label">Playlist order</span><span class="sp"></span><span class="pill" id="pc">6 / 999</span></div>
+      <div class="card" id="plist" style="flex:1;min-height:0;overflow:hidden"></div>
+      <div class="note" style="margin:0">Tracks come from the microSD card only. A track from internal memory is refused.</div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div></div></section>
+
+ <section class="shot"><span class="label">4 &middot; Format probe wizard</span><div class="scroll"><div class="win">
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>MIXDECK</b><span class="sp"></span><span class="label">Format probe &middot; internal memory</span></div>
+  <div class="body">
+   <aside class="side">
+    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Mixdeck</div>
+    <div class="nav">Device</div><div class="nav">Library <span class="n">11,794</span></div><div class="nav">Smart playlists <span class="n">4</span></div><div class="nav">Manual playlists <span class="n">3</span></div><div class="nav">Sync</div><div class="nav">From your taste</div><div class="nav on">Format probe</div>
+    <div class="foot"><span class="dev-sm"></span><span class="dn"></span></div>
+   </aside>
+   <div class="main">
+    <div class="content">
+     <div class="steps"><div class="step done"><span class="n">1</span>Write probes</div><div class="step done"><span class="n">2</span>Eject and rebuild</div><div class="step cur"><span class="n">3</span>Tick what worked</div><div class="step"><span class="n">4</span>Result</div></div>
+     <div style="display:grid;grid-template-columns:1fr 330px;gap:22px;height:calc(100% - 60px)">
+      <div class="col">
+       <div style="color:var(--ink2)">On the player, open Playlists. For each probe, tick whether it appeared and whether its tracks played. Every probe lists the same tracks, including accented paths (Bj&ouml;rk, Sigur R&oacute;s) and the deepest folder.</div>
+       <div class="card" style="overflow:hidden;flex:1">
+        <div class="pr label"><span>Probe</span><span>Spelling</span><span style="text-align:center">Appeared</span><span style="text-align:center">Played</span></div>
+        <div class="pr"><b class="num">01</b><span>m3u8, relative, / , #EXTM3U, CRLF, no BOM (the baseline)</span><label class="chk"><input type="checkbox" checked aria-label="01 appeared"></label><label class="chk"><input type="checkbox" checked aria-label="01 played"></label></div>
+        <div class="pr"><b class="num">02</b><span>baseline + UTF-8 BOM</span><label class="chk"><input type="checkbox" checked aria-label="02 appeared"></label><label class="chk"><input type="checkbox" checked aria-label="02 played"></label></div>
+        <div class="pr"><b class="num">03</b><span>baseline with \ between folders</span><label class="chk"><input type="checkbox" aria-label="03 appeared"></label><label class="chk"><input type="checkbox" aria-label="03 played"></label></div>
+        <div class="pr"><b class="num">04</b><span>paths from the drive root: /MUSIC/...</span><label class="chk"><input type="checkbox" aria-label="04 appeared"></label><label class="chk"><input type="checkbox" aria-label="04 played"></label></div>
+        <div class="pr"><b class="num">05</b><span>paths from the drive root with \: \MUSIC\...</span><label class="chk"><input type="checkbox" aria-label="05 appeared"></label><label class="chk"><input type="checkbox" aria-label="05 played"></label></div>
+        <div class="pr"><b class="num">06</b><span>baseline as .m3u instead of .m3u8</span><label class="chk"><input type="checkbox" checked aria-label="06 appeared"></label><label class="chk"><input type="checkbox" aria-label="06 played"></label></div>
+        <div class="pr"><b class="num">07</b><span>plain list: no #EXTM3U / #EXTINF lines</span><label class="chk"><input type="checkbox" checked aria-label="07 appeared"></label><label class="chk"><input type="checkbox" checked aria-label="07 played"></label></div>
+        <div class="pr"><b class="num">08</b><span>baseline with LF line endings</span><label class="chk"><input type="checkbox" checked aria-label="08 appeared"></label><label class="chk"><input type="checkbox" checked aria-label="08 played"></label></div>
+        <div class="pr"><b class="num">09</b><span>baseline, written at the drive root instead of the music folder</span><label class="chk"><input type="checkbox" aria-label="09 appeared"></label><label class="chk"><input type="checkbox" aria-label="09 played"></label></div>
+        <div class="pr"><b class="num">10</b><span>baseline, written in a Playlists subfolder (paths start with ../)</span><label class="chk"><input type="checkbox" checked aria-label="10 appeared"></label><label class="chk"><input type="checkbox" checked aria-label="10 played"></label></div>
+       </div>
+       <div style="display:flex;gap:10px"><button class="btn" type="button">Back</button><span class="sp"></span><button class="btn pri" type="button">See result</button></div>
+      </div>
+      <div class="card result">
+       <span class="label">Step 4 preview</span>
+       <div><span class="pill"><span class="led"></span>FORMAT SET</span></div>
+       <div class="mono" style="font-size:14px">Format set: .m3u8, no BOM, / separators, paths relative to the playlist, extended, CRLF</div>
+       <div class="kv mono"><span>ext</span><span>.m3u8</span><span>bom</span><span>false</span><span>backslash</span><span>false</span><span>fromRoot</span><span>false</span><span>extended</span><span>true</span><span>crlf</span><span>true</span></div>
+       <div class="note" style="margin:0">Probe 06 appeared but did not play, so .m3u is rejected. Saved as the default style for every build. Then Mixdeck removes the probes.</div>
+       <button class="btn led" type="button">Save as default style</button>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div></div></section>
+
+ <section class="shot"><span class="label">5 &middot; Sync review, before anything is written</span><div class="scroll"><div class="win">
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>MIXDECK</b><span class="sp"></span><span class="label">Dry run</span></div>
+  <div class="body">
+   <aside class="side">
+    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Mixdeck</div>
+    <div class="nav">Device</div><div class="nav">Library <span class="n">11,794</span></div><div class="nav">Smart playlists <span class="n">4</span></div><div class="nav">Manual playlists <span class="n">3</span></div><div class="nav on">Sync</div><div class="nav">From your taste</div><div class="nav">Format probe</div>
+    <div class="foot"><span class="dev-sm"></span><span class="dn"></span></div>
+   </aside>
+   <div class="main">
+    <div class="head"><h2>Review changes to the microSD card</h2><span class="sp"></span><div class="seg" role="group" aria-label="Storage"><button type="button">Internal</button><button class="on" type="button">microSD</button></div></div>
+    <div class="content" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-content:start">
+     <div>
+      <div class="card grp"><div class="gh"><span class="pill">NEW</span><b>3 files</b></div>
+       <div class="dl"><span class="sym add-c">+</span><span>Recently added.m3u8</span><span class="sp"></span><span class="num">86 tracks</span></div>
+       <div class="dl"><span class="sym add-c">+</span><span>Night drive.m3u8</span><span class="sp"></span><span class="num">34 tracks</span></div>
+       <div class="dl"><span class="sym add-c">+</span><span>Bristol, 1991 to 1998.m3u8</span><span class="sp"></span><span class="num">47 tracks</span></div></div>
+      <div class="card grp"><div class="gh"><span class="pill warn">UPDATED</span><b>2 files</b></div>
+       <div class="dl"><span class="sym upd-c">~</span><span>Hi-res only.m3u8</span><span class="sp"></span><span class="num">1,284 to 999</span><span class="pill warn">CUT AT 999</span></div>
+       <div class="dl"><span class="sym upd-c">~</span><span>Random 100.m3u8</span><span class="sp"></span><span class="num">100, reshuffled</span></div></div>
+      <div class="card grp"><div class="gh"><span class="pill mute">UNCHANGED</span><b>1 file</b></div>
+       <div class="dl"><span class="sym same-c">=</span><span>Jazz - 50s and 60s.m3u8</span><span class="sp"></span><span class="num">412 tracks</span></div></div>
+     </div>
+     <div>
+      <div class="card grp" style="border-color:var(--tape)"><div class="gh"><span class="pill warn">NOT TOUCHED</span><b>2 foreign playlists</b></div>
+       <div class="dl"><span class="sym same-c">&ne;</span><span>Road trip.m3u</span><span class="sp"></span><span class="note" style="margin:0">not in .mixdeck.json</span></div>
+       <div class="dl"><span class="sym same-c">&ne;</span><span>Dinner.m3u</span><span class="sp"></span><span class="note" style="margin:0">not in .mixdeck.json</span></div>
+       <div class="dl" style="color:var(--ink2)">Mixdeck did not write these, so it leaves them alone. If a new playlist has the same name as one of them, the build stops unless you force it.</div></div>
+      <div class="card" style="padding:14px"><span class="label">Summary</span>
+       <div class="kv mono" style="margin-top:10px"><span>writes</span><span>5 files in MUSIC\</span><span>record</span><span>.mixdeck.json updated</span><span>style</span><span>.m3u8, no BOM, / , relative, CRLF</span><span>music files</span><span>never modified</span></div></div>
+     </div>
+    </div>
+    <div class="foot2"><span class="led"></span><span>Nothing has been written yet.</span><span class="sp"></span><button class="btn" type="button">Cancel</button><button class="btn led" type="button">Write 5 playlists</button></div>
+   </div>
+  </div>
+ </div></div></section>
+ <section class="shot"><span class="label">6 &middot; From your taste &middot; build playlists from music already on the player</span><div class="scroll"><div class="win">
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>MIXDECK</b><span class="sp"></span><span class="label">microSD card</span></div>
+  <div class="body">
+   <aside class="side">
+    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Mixdeck</div>
+    <div class="nav">Device</div><div class="nav">Library <span class="n">11,794</span></div><div class="nav">Smart playlists <span class="n">4</span></div><div class="nav">Manual playlists <span class="n">3</span></div><div class="nav">Sync</div><div class="nav on">From your taste</div><div class="nav">Format probe</div>
+    <div class="foot"><span class="dev-sm"></span><span class="dn"></span></div>
+   </aside>
+   <div class="main">
+    <div class="head"><h2>From your taste</h2><span class="sp"></span><button class="btn pri" type="button">Send 2 playlists to write review</button></div>
+    <div class="content" style="display:flex;flex-direction:column;gap:14px">
+     <div class="eng" role="radiogroup" aria-label="Matching engine">
+      <label><input type="radio" name="eng" checked><span><b>Offline</b><small>Match artists and tracks you already own. Nothing leaves this computer.</small></span></label>
+      <label><input type="radio" name="eng"><span><b>Last.fm similar artists</b><small>Needs internet and a free Last.fm API key. Finds artists close to your seeds.</small></span></label>
+     </div>
+     <div class="note" style="margin:0"><b>Privacy.</b> Offline sends nothing anywhere. With Last.fm, only artist names are sent to Last.fm. Track titles, file paths, your library and your playlists stay on this computer. Your key is stored here only.</div>
+     <div style="display:grid;grid-template-columns:360px 1fr;gap:22px;flex:1;min-height:0">
+      <div class="col" style="overflow:hidden">
+       <span class="label">Sources</span>
+       <div>
+        <div class="src"><span><b>Paste a Spotify playlist link or tracklist</b><small>Artist - Title, one per line</small></span><button class="btn" type="button">Paste</button></div>
+        <div class="src"><span><b>Import a file</b><small>CSV export (e.g. Exportify) or Google Takeout for YouTube Music</small></span><button class="btn" type="button">Choose</button></div>
+        <div class="src"><span><b>Connect Spotify</b><small>Optional</small></span><span class="pill warn" style="flex:none">EXPERIMENTAL</span></div>
+       </div>
+       <span class="label">Teach it &middot; your seeds</span>
+       <div class="card">
+        <div class="seed"><div style="display:flex;gap:8px;align-items:baseline"><b>Late nights, Bristol</b><span class="sp"></span><span class="pill mute">SPOTIFY LINK</span></div><div class="note" style="margin:2px 0 0">120 tracks &middot; matched in your library: 38 / 120</div><div class="meter"><i style="width:32%"></i></div></div>
+        <div class="seed"><div style="display:flex;gap:8px;align-items:baseline"><b>Sunday</b><span class="sp"></span><span class="pill mute">CSV</span></div><div class="note" style="margin:2px 0 0">52 tracks &middot; matched in your library: 31 / 52</div><div class="meter"><i style="width:60%"></i></div></div>
+        <div class="seed"><div style="display:flex;gap:8px;align-items:baseline"><b>Road to Chania</b><span class="sp"></span><span class="pill mute">YT MUSIC TAKEOUT</span></div><div class="note" style="margin:2px 0 0">87 tracks &middot; matched in your library: 19 / 87</div><div class="meter"><i style="width:22%"></i></div></div>
+       </div>
+      </div>
+      <div class="col" style="overflow:hidden;gap:8px">
+       <span class="label">Suggested playlists</span>
+       <div class="card res"><div style="padding:12px 14px 6px"><div style="display:flex;gap:10px;align-items:baseline"><h4>Late-night 90s trip-hop</h4><span class="sp"></span><span class="pill">38 TRACKS</span></div><div class="note" style="margin:2px 0 0">Because your seed leans on Massive Attack, Portishead and Tricky, and you own 38 of those tracks.</div></div>
+        <div class="rt"><span class="pill">ON PLAYER</span><b>Teardrop</b><span style="color:var(--ink2)">Massive Attack</span></div>
+        <div class="rt"><span class="pill">ON PLAYER</span><b>Roads</b><span style="color:var(--ink2)">Portishead</span></div>
+                <div class="rt miss"><span class="pill mute">NOT ON YOUR PLAYER</span><b>6 Underground</b><span>Sneaker Pimps</span></div>
+        <div style="display:flex;gap:10px;padding:8px 14px;align-items:center"><span class="note" style="margin:0">+ 34 more &middot; 9 not on your player</span><span class="sp"></span><button class="btn" type="button">Copy list of missing tracks</button></div></div>
+       <div class="card res"><div style="padding:12px 14px 6px"><div style="display:flex;gap:10px;align-items:baseline"><h4>Like your &lsquo;Sunday&rsquo; playlist</h4><span class="sp"></span><span class="pill">31 TRACKS</span></div><div class="note" style="margin:2px 0 0">Because Sunday is quiet and mostly acoustic, and you own the same artists in this order.</div></div>
+        <div class="rt"><span class="pill">ON PLAYER</span><b>Hoppípolla</b><span style="color:var(--ink2)">Sigur Rós</span></div>
+        <div class="rt"><span class="pill">ON PLAYER</span><b>Hyperballad</b><span style="color:var(--ink2)">Björk</span></div>
+                <div class="rt miss"><span class="pill mute">NOT ON YOUR PLAYER</span><b>Pink Moon</b><span>Nick Drake</span></div>
+        <div style="display:flex;gap:10px;padding:8px 14px;align-items:center"><span class="note" style="margin:0">+ 27 more &middot; 4 not on your player</span><span class="sp"></span><button class="btn" type="button">Copy list of missing tracks</button></div></div>
+       <div class="note" style="margin:0">Nothing is written to the player until you approve it on the write review screen.</div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div></div></section>
+</div>
+<script>
+(function(){
+ var COL={grey:'#8c9399',black:'#26292c',blue:'#3b6ea5',red:'#b5413b',green:'#7f9a84'};
+ function svg(m,c){var f=COL[c]||COL.grey;
+  if(m==='none')return '<svg viewBox="0 0 60 120" role="img" aria-label="No player connected"><rect x="8" y="2" width="44" height="116" rx="7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" opacity=".6"/><rect x="13" y="10" width="34" height="46" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".4"/></svg>';
+  var zx=m==='zx',h=zx?132:120,sh=zx?40:46;
+  var s='<svg viewBox="0 0 60 '+h+'" role="img" aria-label="Player illustration"><rect x="8" y="2" width="44" height="'+(h-4)+'" rx="'+(zx?5:7)+'" fill="'+f+'"/><rect x="8.5" y="2.5" width="43" height="'+(h-5)+'" rx="'+(zx?5:7)+'" fill="none" stroke="#fff" stroke-opacity=".25"/>'
+  +'<rect x="13" y="10" width="34" height="'+sh+'" rx="3" fill="#10171a"/><rect x="17" y="16" width="26" height="3" rx="1.5" fill="#5fd0a0"/><rect x="17" y="23" width="18" height="2" rx="1" fill="#8d9ba0"/><rect x="17" y="28" width="22" height="2" rx="1" fill="#8d9ba0"/><rect x="17" y="'+(sh-2)+'" width="26" height="2" rx="1" fill="#2c373b"/><rect x="17" y="'+(sh-2)+'" width="11" height="2" rx="1" fill="#5fd0a0"/>'
+  +'<rect x="52" y="'+(zx?30:28)+'" width="2.5" height="9" rx="1" fill="'+f+'"/><rect x="52" y="'+(zx?43:42)+'" width="2.5" height="6" rx="1" fill="'+f+'"/><rect x="52" y="'+(zx?52:51)+'" width="2.5" height="6" rx="1" fill="'+f+'"/><rect x="5.5" y="30" width="2.5" height="12" rx="1" fill="'+f+'"/>';
+  if(zx)s+='<circle cx="30" cy="'+(sh+30)+'" r="9" fill="none" stroke="#fff" stroke-opacity=".4"/><circle cx="30" cy="'+(sh+30)+'" r="3" fill="#fff" fill-opacity=".4"/><rect x="15" y="'+(h-18)+'" width="30" height="4" rx="2" fill="#000" fill-opacity=".25"/>';
+  else s+='<rect x="24" y="'+(h-12)+'" width="12" height="4" rx="2" fill="#000" fill-opacity=".25"/>';
+  return s+'</svg>'}
+ function dev(){var m=document.getElementById('dm').value,c=document.getElementById('dc').value;
+  var name=m==='a55'?'NW-A55 \u00b7 16 GB':m==='zx'?'NW-ZX300 \u00b7 64 GB':'No player connected';
+  document.querySelectorAll('.dev-big').forEach(function(e){e.innerHTML=svg(m,c)});
+  document.querySelectorAll('.dev-sm').forEach(function(e){e.innerHTML=svg(m,c)});
+  document.querySelectorAll('.dn').forEach(function(e){e.textContent=name});
+  document.querySelectorAll('.dn2').forEach(function(e){e.textContent=name});
+  document.getElementById('devhint').textContent=m==='none'?'Connect your player over USB':'';
+  document.getElementById('h2dev').textContent=m==='none'?'No player connected':name.split(' \u00b7')[0]+' is connected';
+  var p=document.getElementById('detpill');p.className=m==='none'?'pill warn':'pill';
+  p.innerHTML='<span class="led'+(m==='none'?' warn':'')+'"></span>'+(m==='none'?'WAITING FOR USB':'DETECTED AS E:\\');
+  document.getElementById('stores').classList.toggle('off',m==='none');
+  document.getElementById('dc').disabled=m==='none'}
+ document.getElementById('dm').onchange=dev;document.getElementById('dc').onchange=dev;dev();
+ var r=document.documentElement,b=document.getElementById('theme');
+ b.onclick=function(){var cur=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  r.setAttribute('data-theme',cur==='dark'?'light':'dark')};
+ var o=document.getElementById('over');
+ o.onclick=function(){var on=o.getAttribute('aria-pressed')!=='true';o.setAttribute('aria-pressed',String(on));
+  document.getElementById('wb').hidden=!on;document.getElementById('cnt').textContent=on?'1,284':'412';
+  document.getElementById('cnt2').textContent=on?'Over the limit: 999 will be written.':'Fits on the player (limit 999).';
+  o.textContent=on?'Show normal state':'Show over-999 state'};
+ var pl=[['Massive Attack','Unfinished Sympathy','Blue Lines'],['Portishead','Glory Box','Dummy'],['Tricky','Overcome','Maxinquaye'],['Massive Attack','Teardrop','Mezzanine'],['Portishead','Roads','Dummy'],['Massive Attack','Angel','Mezzanine']];
+ var box=document.getElementById('plist'),drag=null;
+ function draw(){box.innerHTML='';pl.forEach(function(t,i){var d=document.createElement('div');d.className='row';d.draggable=true;
+  d.innerHTML='<span class="g">&#8942;&#8942;</span><span class="num" style="color:var(--ink2);width:24px">'+(i+1)+'</span><span class="tt"><b>'+t[1]+'</b> <span style="color:var(--ink2)">'+t[0]+' &middot; '+t[2]+'</span></span><button class="x" type="button" aria-label="Remove">&times;</button>';
+  d.ondragstart=function(){drag={i:i}};d.ondragover=function(e){e.preventDefault();d.classList.add('over')};d.ondragleave=function(){d.classList.remove('over')};
+  d.ondrop=function(e){e.preventDefault();e.stopPropagation();if(drag&&drag.i!=null){var m=pl.splice(drag.i,1)[0];pl.splice(i,0,m)}else if(drag&&drag.t){pl.splice(i,0,drag.t)}drag=null;draw()};
+  d.querySelector('.x').onclick=function(){pl.splice(i,1);draw()};box.appendChild(d)});
+  document.getElementById('pc').textContent=pl.length+' / 999'}
+ box.ondragover=function(e){e.preventDefault()};
+ box.ondrop=function(e){e.preventDefault();if(drag&&drag.t){pl.push(drag.t);drag=null;draw()}};
+ document.querySelectorAll('#tree .l2').forEach(function(n){var t=n.dataset.t.split('|');
+  n.ondragstart=function(){drag={t:t}};n.querySelector('.add').onclick=function(){pl.push(t);draw()}});
+ draw();
+})();
+</script>
