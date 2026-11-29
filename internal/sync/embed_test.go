@@ -53,7 +53,7 @@ func TestSyncEmbedsTheCoverInTheCopyOnly(t *testing.T) {
 	put(t, pc, string(tinyFLAC()))
 	put(t, filepath.Join(r.lib, "Artist", "Album", "cover.jpg"), string(coverBytes(t)))
 	put(t, filepath.Join(r.lib, "Artist", "Other", "02.flac"), string(tinyFLAC())) // no cover here
-	put(t, filepath.Join(r.lib, "Artist", "Album", "03.ogg"), "OggS....")         // cannot carry art
+	put(t, filepath.Join(r.lib, "Artist", "Album", "03.ogg"), "OggS....")          // cannot carry art
 	before := sum(t, pc)
 
 	p := r.plan(Options{Art: true, Embed: true})

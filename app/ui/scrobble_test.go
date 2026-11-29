@@ -68,7 +68,7 @@ func TestScrobbleUploadAndArchiveThroughTheBindings(t *testing.T) {
 	if _, err := a.ScrobbleSend(player); err == nil {
 		t.Fatal("sent without a key, secret or session")
 	}
-	k, s := "KEY", "SECRET" // example test value, not a real credential
+	k, s := "KEY", "SECRET"                                                                                           // example test value, not a real credential
 	sv, err := a.SaveSettings(SettingsIn{DeviceColor: "black", DeviceModel: "auto", LastFMKey: &k, LastFMSecret: &s}) // example test value, not a real credential
 	if err != nil || !sv.LastFMSecretSet || sv.LastFMConnected {
 		t.Fatalf("%+v %v", sv, err)

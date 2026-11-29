@@ -277,3 +277,30 @@ func TestRemoveFetchedOnlyTouchesRecordedFilesAndAnOlderManifestLoads(t *testing
 		t.Fatal("recorded file not removed")
 	}
 }
+
+func TestArchiveScrobblerLogIsNarrow(t *testing.T) {
+	root := t.TempDir()
+	os.WriteFile(filepath.Join(root, ScrobblerLog), []byte("#AUDIOSCROBBLER/1.1\n"), 0o644)
+	os.WriteFile(filepath.Join(root, "other.log"), []byte("x"), 0o644)
+	for _, bad := range []string{"other.log", ".scrobbler.log", "../x.log", ".scrobbler-2026-11-30.log.bak", ".scrobbler-26-1-1.log"} {
+		if err := ArchiveScrobblerLog(root, bad); err == nil {
+			t.Fatalf("accepted the archive name %q", bad)
+		}
+	}
+	if err := ArchiveScrobblerLog(root, ".scrobbler-2026-11-30.log"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, ScrobblerLog)); err == nil {
+		t.Fatal("the log is still there")
+	}
+	os.WriteFile(filepath.Join(root, ScrobblerLog), []byte("again"), 0o644)
+	if err := ArchiveScrobblerLog(root, ".scrobbler-2026-11-30.log"); err == nil {
+		t.Fatal("replaced an existing archive")
+	}
+	if b, _ := os.ReadFile(filepath.Join(root, ScrobblerLog)); string(b) != "again" {
+		t.Fatal("the new log was touched")
+	}
+	if err := ArchiveScrobblerLog(t.TempDir(), ".scrobbler-2026-11-30.log"); err == nil {
+		t.Fatal("archived a log that does not exist")
+	}
+}
