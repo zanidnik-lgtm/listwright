@@ -104,6 +104,21 @@ go build -o listwright ./cmd/listwright       # macOS / Linux
 go test ./...
 ```
 
+## Desktop window (phase 1)
+
+`app/` is a Wails v2 window (Go + plain JS) over the same `internal/` packages:
+device detection, library browser, smart playlist editor with live match count,
+a write review (nothing is written without it) and the format probe wizard.
+Rules and the chosen format are saved in `os.UserConfigDir()/Listwright/rules.json`,
+the same format the command line reads.
+
+```
+cd app && wails build      # app/build/bin/Listwright.exe
+```
+
+Bundled fonts (Sora, Instrument Sans, IBM Plex Mono) are under the SIL OFL; see
+`app/frontend/fonts/NOTICE.txt`.
+
 ## Roadmap
 
 1. Verify the format on a real A55 (probe) and make it the default.

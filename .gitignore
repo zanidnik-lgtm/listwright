@@ -14,3 +14,4 @@
 # Desktop app build output and generated bindings
 /app/build/bin/
 /app/frontend/wailsjs/
+/.scratch/

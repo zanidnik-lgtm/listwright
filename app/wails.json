@@ -1,0 +1,14 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "Listwright",
+  "outputfilename": "Listwright",
+  "frontend:install": "",
+  "frontend:build": "",
+  "assetdir": "frontend",
+  "author": { "name": "Listwright contributors" },
+  "info": {
+    "productName": "Listwright",
+    "productVersion": "0.1.0",
+    "comments": "Playlists for Sony NW-A50-series players. MIT licence. Not affiliated with Sony."
+  }
+}

@@ -1,0 +1,6 @@
+Fonts bundled with Listwright (latin subsets, from Google Fonts). Each is
+licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
+
+Sora            - Copyright 2020 The Sora Project Authors (https://github.com/sora-xor/sora-font)
+Instrument Sans - Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
+IBM Plex Mono   - Copyright 2017 IBM Corp. (https://github.com/IBM/plex)
