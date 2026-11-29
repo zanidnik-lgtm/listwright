@@ -31,7 +31,7 @@ func main() {
 		Height:      780,
 		MinWidth:    980,
 		MinHeight:   640,
-		AssetServer: &assetserver.Options{Assets: assets},
+		AssetServer: &assetserver.Options{Assets: assets, Handler: app.Media()}, // /media/<id>: preview audio
 		OnStartup:   func(c context.Context) { ctx = c; app.Startup(c) },
 		Bind:        []interface{}{app},
 		Windows:     &windows.Options{Theme: windows.SystemDefault},

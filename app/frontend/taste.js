@@ -118,11 +118,12 @@ async function viewTaste(main, live) {
       h('div', { style: 'padding:12px 14px 6px' },
         h('div', { style: 'display:flex;gap:10px;align-items:baseline' }, on, h('h4', { style: 'margin:0;font:400 18px var(--f-disp)' }, p.name), h('span', { class: 'sp' }), h('span', { class: 'pill' }, p.total + ' tracks')),
         h('div', { class: 'note because', style: 'margin:2px 0 0' }, p.because)),
-      shown.map(t => h('div', { class: 'rt' }, h('span', { class: 'pill' }, 'On player'), h('b', null, t.title), h('span', { style: 'color:var(--ink2)' }, t.artist))),
+      shown.map((t, j) => h('div', { class: 'rt' }, Preview.button(t, p.tracks, j, p.name), h('span', { class: 'pill' }, 'On player'), h('b', null, t.title), h('span', { style: 'color:var(--ink2)' }, t.artist))),
       p.missing && p.missing.length ? p.missing.slice(0, 3).map(m => h('div', { class: 'rt miss' }, h('span', { class: 'pill mute' }, 'Not on your player'), h('b', null, m.title), h('span', null, m.artist))) : null,
       h('div', { style: 'display:flex;gap:10px;padding:8px 14px;align-items:center' },
         h('span', { class: 'note', style: 'margin:0' }, (p.total > shown.length ? '+ ' + (p.total - shown.length) + ' more' : '') + (p.missing && p.missing.length ? ' · ' + p.missing.length + ' not on your player' : '')),
         h('span', { class: 'sp' }),
+        Preview.listButton(() => p.tracks, p.name),
         p.missing && p.missing.length ? h('button', { class: 'btn copy-missing', type: 'button', onclick: async () => { await copyText(missingText(p.missing)); say('Copied ' + p.missing.length + ' missing tracks.'); } }, 'Copy list of missing tracks') : null));
   }
 

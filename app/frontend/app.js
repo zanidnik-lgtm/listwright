@@ -285,7 +285,8 @@ function albumNode(al) {
   const arrow = h('span', { class: 'tw' }, '▸');
   let built = false;
   const row = h('button', { class: 't l1', type: 'button', onclick: () => {
-    if (!built) { built = true; body.append(...al.tracks.map(t => h('div', { class: 't l2', title: t.path },
+    if (!built) { built = true; body.append(...al.tracks.map((t, i) => h('div', { class: 't l2', title: t.path },
+      Preview.button(t, al.tracks, i, al.name),
       h('span', { class: 'tw num', style: 'width:24px' }, t.trackNo || ''), h('span', { class: 'grow' }, t.title),
       h('span', { class: 'tw' }, (t.format || '').toUpperCase())))); }
     const show = body.hidden; body.hidden = !show; arrow.textContent = show ? '▾' : '▸';
@@ -422,13 +423,15 @@ async function viewSmart(main, live) {
           h('div', { class: 'note', style: 'margin:0', id: 'cnt2' },
             pv.over ? 'Too many for one playlist.'
               : pv.total > pv.kept ? fmt(pv.total) + ' match; the limit keeps ' + fmt(pv.kept) + '.'
-              : 'Fits on the player (limit ' + max + ').'))),
+              : 'Fits on the player (limit ' + max + ').')),
+        pv.kept ? h('span', { style: 'margin:0 0 4px auto' }, Preview.listButton(() => call('RulePlaylist', state.root, normalize(rule)), rule.name)) : null),
       pv.over ? h('div', { class: 'warnbox', id: 'wb', role: 'alert' }, h('span', { class: 'led warn', style: 'margin-top:6px' }),
         h('div', null, h('b', null, fmt(pv.kept) + ' tracks match, the player holds ' + max + '.'),
           h('div', { style: 'color:var(--ink2)' }, 'Only the first ' + max + ' in this sort order will be written. Set a limit or narrow the conditions to choose which ones.'))) : null,
       h('div', { class: 'card preview' }, h('table', null,
-        h('thead', null, h('tr', null, ['Artist', 'Title', 'Album', 'Year'].map(c => h('th', null, c)))),
-        h('tbody', null, pv.sample.map(t => h('tr', null,
+        h('thead', null, h('tr', null, ['', 'Artist', 'Title', 'Album', 'Year'].map(c => h('th', null, c)))),
+        h('tbody', null, pv.sample.map((t, i) => h('tr', null,
+          h('td', { style: 'width:34px;padding-right:0' }, Preview.button(t, pv.sample, i, rule.name)),
           h('td', null, t.artist || t.albumArtist), h('td', null, t.title), h('td', null, t.album), h('td', { class: 'num' }, t.year || '')))))),
       pv.kept > pv.sample.length ? h('div', { class: 'note', style: 'margin:0' }, 'Showing the first ' + pv.sample.length + '.') : null);
   }

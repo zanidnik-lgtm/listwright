@@ -154,6 +154,18 @@ cd app && wails build      # app/build/bin/Listwright.exe
   - There is no AI model anywhere. The playlists are saved as manual playlists
     and go through the write review like all the others.
 
+- **Preview playback:** a ▶ button on tracks in the Library, the smart playlist
+  preview, both manual-editor panes and the taste suggestions, and **Play this
+  list** on playlist previews. A slim bar at the bottom has play/pause, seek with
+  times, previous/next through the list playback started from, and volume.
+  MP3, AAC/M4A, FLAC, WAV and OGG/Opus play; DSF, DFF, APE, WMA and ALAC show a
+  disabled ▶ ("can't preview this format"); there are no decoders. Audio is
+  served by the app itself (`/media/<opaque id>`, with range requests so seeking
+  works) and only for files inside a storage the app detected, after the path is
+  cleaned and symlinks are resolved: no traversal, no arbitrary file reads. An
+  ALAC file inside `.m4a` is only found out when it fails to play; the player then
+  says so and moves on. Not included: queues, equaliser, gapless, scrobbling.
+
 Rules, manual playlists and the chosen format are kept in
 `os.UserConfigDir()/Listwright/` (`rules.json` is the same file the command line
 reads; `settings.json` holds the colour and your Last.fm key and is never

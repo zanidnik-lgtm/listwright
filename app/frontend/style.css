@@ -30,7 +30,8 @@ button,select,input{font:inherit;color:inherit}
 .label{font:500 11px/1 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--ink2)}
 .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .sp{flex:1}
-.app{display:flex;height:100vh}
+.shell{display:flex;flex-direction:column;height:100vh}
+.app{display:flex;flex:1;min-height:0}
 .side{width:210px;flex:none;border-right:1px solid var(--line);background:var(--panel);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
 .brand{display:flex;align-items:center;gap:8px;font:400 26px/1 var(--f-disp);padding:0 6px 14px}
 .nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;color:var(--ink2);background:none;border:0;text-align:left;cursor:pointer;width:100%}
@@ -152,3 +153,20 @@ input[type=checkbox]{accent-color:var(--led);width:16px;height:16px}
 .rt.miss b{font-weight:400}
 textarea{width:100%;background:var(--inset);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:13px var(--f-mono);resize:vertical}
 
+/* preview player */
+.pv{flex:none;width:24px;height:24px;margin-right:6px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--inset);cursor:pointer;font-size:10px;line-height:1;color:var(--ink2)}
+.pv:hover:not(:disabled){border-color:var(--led);color:var(--led)}
+.pv.on{background:var(--led);border-color:var(--led);color:var(--face)}
+.pv:disabled{opacity:.35;cursor:not-allowed}
+.player{flex:none;display:flex;align-items:center;gap:10px;padding:8px 18px;border-top:1px solid var(--line);background:var(--panel)}
+.pbtn{flex:none;width:30px;height:30px;border:1px solid var(--line);border-radius:50%;background:var(--inset);cursor:pointer;line-height:1;padding:0}
+.pbtn:hover:not(:disabled){border-color:var(--ink2)}
+.pbtn:disabled{opacity:.35;cursor:default}
+.pbtn.big{width:36px;height:36px;background:var(--ink);color:var(--face);border-color:var(--ink)}
+.pl-info{display:flex;flex-direction:column;min-width:0;width:240px;flex:none}
+.pl-info b,.pl-info span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-info span{font-size:12px;color:var(--ink2)}.pl-info span.bad{color:var(--tape)}
+.pl-t{font-size:12px;color:var(--ink2);width:38px;text-align:center;flex:none}
+#pl-seek{flex:1;min-width:80px;accent-color:var(--led)}
+.pl-vol{display:flex;align-items:center;gap:6px;flex:none}.pl-vol input{width:80px;accent-color:var(--led)}
+.pl-from{font-size:12px;color:var(--ink2);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

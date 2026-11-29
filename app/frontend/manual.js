@@ -48,11 +48,11 @@ function libAlbum(al, add) {
     h('button', { class: 't grow-btn', type: 'button', onclick: () => {
       if (!built) {
         built = true;
-        body.append(...al.tracks.map(t => {
+        body.append(...al.tracks.map((t, i) => {
           const r = libRow(2, t.title, '', [t.path]);
           r.classList.add('l2');
           r.title = t.path;
-          r.append(h('span', { class: 'tw num', style: 'width:24px' }, t.trackNo || ''), h('span', { class: 'grow' }, t.title),
+          r.append(Preview.button(t, al.tracks, i, al.name), h('span', { class: 'tw num', style: 'width:24px' }, t.trackNo || ''), h('span', { class: 'grow' }, t.title),
             h('span', { class: 'tw' }, (t.format || '').toUpperCase()),
             h('button', { class: 'add', type: 'button', 'aria-label': 'Add ' + t.title, onclick: () => add([t.path]) }, '+'));
           return r;
@@ -138,7 +138,8 @@ async function viewManual(main, live) {
     const counter = h('span', { class: 'pill' + (n >= max ? ' warn' : ' mute'), id: 'mcount', 'aria-live': 'polite' }, n + ' / ' + max);
     const rowsBox = h('div', { class: 'mlist', id: 'mlist' });
     const card = h('div', { class: 'card mcard' },
-      h('div', { class: 'gh' }, h('b', null, view ? view.name : 'No playlist'), view && view.origin ? h('span', { class: 'pill mute' }, view.origin === 'import' ? 'imported copy' : 'from taste') : null, h('span', { class: 'sp' }), counter), rowsBox);
+      h('div', { class: 'gh' }, h('b', null, view ? view.name : 'No playlist'), view && view.origin ? h('span', { class: 'pill mute' }, view.origin === 'import' ? 'imported copy' : 'from taste') : null, h('span', { class: 'sp' }),
+        view && playable().length ? Preview.listButton(() => playable(), view.name) : null, counter), rowsBox);
 
     if (!view) rowsBox.append(h('div', { class: 'empty' }, 'Make a playlist with + New, then drag tracks or albums here.'));
     else if (!view.entries.length) rowsBox.append(h('div', { class: 'empty', id: 'mempty' }, 'Drag tracks, albums or artists from the library, or press + beside them.'));
@@ -183,6 +184,9 @@ async function viewManual(main, live) {
       notice].filter(Boolean));
   }
 
+  // Entries that can be previewed: a file on the drive, not an unmatched line.
+  const playable = () => (view ? view.entries.filter(e => e.path && !e.missing) : []);
+
   function entryRow(e, i) {
     const row = h('div', { class: 'mrow' + (e.missing ? ' lost' : ''), draggable: 'true', 'data-i': String(i) });
     row.addEventListener('dragstart', ev => dragSet(ev, { move: i }));
@@ -191,6 +195,7 @@ async function viewManual(main, live) {
     row.append(
       h('span', { class: 'g', 'aria-hidden': 'true' }, '⋮⋮'),
       h('span', { class: 'num', style: 'color:var(--ink2);width:30px' }, i + 1),
+      e.path === '' || e.missing ? null : Preview.button(e, playable(), playable().indexOf(e), view.name),
       e.path === '' ? h('span', { class: 'tt', title: e.raw }, h('b', null, e.raw), ' ', h('span', { class: 'pill warn' }, 'Not found'))
         : h('span', { class: 'tt', title: e.path }, h('b', null, e.title), ' ', h('span', { style: 'color:var(--ink2)' }, [e.artist, e.album].filter(Boolean).join(' · ')), e.missing ? h('span', { class: 'pill warn', style: 'margin-left:6px' }, 'Not on drive') : null),
       h('button', { class: 'x mv', type: 'button', 'aria-label': 'Move ' + (i + 1) + ' up', disabled: i === 0, onclick: () => act(() => call('ManualMove', state.root, view.id, i, i - 1)) }, '↑'),

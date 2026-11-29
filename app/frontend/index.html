@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="shell">
 <div class="app">
   <aside class="side">
     <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Listwright</div>
@@ -19,6 +20,20 @@
   </aside>
   <main class="main" id="main"></main>
 </div>
+<div class="player" id="player" role="region" aria-label="Preview player" hidden>
+  <button class="pbtn" id="pl-prev" type="button" aria-label="Previous track" title="Previous">&#9198;</button>
+  <button class="pbtn big" id="pl-play" type="button" aria-label="Play">&#9654;</button>
+  <button class="pbtn" id="pl-next" type="button" aria-label="Next track" title="Next">&#9197;</button>
+  <div class="pl-info"><b id="pl-title"></b><span id="pl-artist"></span></div>
+  <span class="num pl-t" id="pl-cur">0:00</span>
+  <input type="range" id="pl-seek" min="0" max="1000" value="0" step="1" aria-label="Seek">
+  <span class="num pl-t" id="pl-dur">0:00</span>
+  <label class="pl-vol" title="Volume"><span aria-hidden="true">&#128265;</span><input type="range" id="pl-vol" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></label>
+  <span class="pl-from" id="pl-from" hidden></span>
+  <button class="pbtn" id="pl-close" type="button" aria-label="Close the player" title="Close">&times;</button>
+</div>
+</div>
+<script src="player.js"></script>
 <script src="device.js"></script>
 <script src="manual.js"></script>
 <script src="taste.js"></script>

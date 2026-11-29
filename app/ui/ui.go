@@ -14,6 +14,7 @@ import (
 	"github.com/zanidnik-lgtm/listwright/internal/device"
 	"github.com/zanidnik-lgtm/listwright/internal/drive"
 	"github.com/zanidnik-lgtm/listwright/internal/library"
+	"github.com/zanidnik-lgtm/listwright/internal/media"
 	"github.com/zanidnik-lgtm/listwright/internal/plan"
 	"github.com/zanidnik-lgtm/listwright/internal/probe"
 	"github.com/zanidnik-lgtm/listwright/internal/rules"
@@ -37,6 +38,10 @@ type App struct {
 	extra   []string              // folders picked by hand
 	libs    map[string]*scanned   // library cache by drive root
 	pending map[string]*plan.Plan // reviewed plans by id
+
+	kmu   sync.Mutex
+	roots []string // the storage roots Storages last listed: preview audio may be served from them
+	media *media.Server
 }
 
 type scanned struct {
@@ -46,6 +51,7 @@ type scanned struct {
 
 func New() *App {
 	a := &App{libs: map[string]*scanned{}, pending: map[string]*plan.Plan{}}
+	a.media = media.New(a.allowedRoots)
 	if dir := os.Getenv("LISTWRIGHT_CONFIG_DIR"); dir != "" { // for tests and demos
 		a.cfg = config.Store{Dir: dir}
 	} else if s, err := config.Default(); err == nil {
@@ -90,6 +96,13 @@ func (a *App) Storages() []device.Storage {
 		}
 	}
 	device.Classify(out)
+	roots := make([]string, 0, len(out))
+	for _, s := range out {
+		roots = append(roots, s.Root)
+	}
+	a.kmu.Lock()
+	a.roots = roots
+	a.kmu.Unlock()
 	return out
 }
 
