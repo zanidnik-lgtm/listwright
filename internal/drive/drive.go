@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -365,4 +366,29 @@ func (e MusicEntry) OnPlayerSize() int64 {
 		return e.CopySize
 	}
 	return e.Size
+}
+
+var scrobbleArchive = regexp.MustCompile(`^\.scrobbler-\d{4}-\d{2}-\d{2}\.log$`)
+
+// ScrobblerLog is the name of the log the scrobbler mod writes at the storage root.
+const ScrobblerLog = ".scrobbler.log"
+
+// ArchiveScrobblerLog renames the scrobbler's own log at the storage root to
+// archive (".scrobbler-YYYY-MM-DD.log"). It is the one write to a file Listwright
+// did not create, so it is narrow: only ".scrobbler.log" can be the source, only
+// that archive name pattern can be the target, and an existing target is never
+// replaced. The caller must have asked the person first.
+func ArchiveScrobblerLog(root, archive string) error {
+	if !scrobbleArchive.MatchString(archive) {
+		return fmt.Errorf("%q is not an archive name for the scrobbler log", archive)
+	}
+	src := filepath.Join(root, ScrobblerLog)
+	dst := filepath.Join(root, archive)
+	if fi, err := os.Lstat(src); err != nil || !fi.Mode().IsRegular() {
+		return errors.New("there is no " + ScrobblerLog + " at the root of this storage")
+	}
+	if _, err := os.Lstat(dst); err == nil {
+		return fmt.Errorf("%s already exists on the player: it was not replaced", archive)
+	}
+	return os.Rename(src, dst)
 }

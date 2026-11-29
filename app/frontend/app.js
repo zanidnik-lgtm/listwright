@@ -192,7 +192,8 @@ async function viewDevice(main, live) {
       h('p', null, 'Connect the player over USB (as a drive), or pick its folder by hand.'),
       h('p', { class: 'note' }, 'Listwright looks for a drive with a MUSIC folder: drive letters on Windows, /Volumes on macOS, /media/$USER and /run/media/$USER on Linux.')),
     h('p', { class: 'note' }, 'A playlist can only list tracks from its own storage, so Listwright builds each storage separately. Playlists marked foreign were not written by Listwright and are never changed.'),
-    ss.length ? styleCta() : null);
+    ss.length ? styleCta() : null,
+    ss.length ? await scrobbleCards() : null);
 }
 
 function storeCard(s) {

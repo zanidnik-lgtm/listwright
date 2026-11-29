@@ -18,6 +18,12 @@ type Settings struct {
 	DeviceColor string `json:"deviceColor"`         // black, blue, red, green or white
 	DeviceModel string `json:"deviceModel"`         // auto, a55 or zx: which drawing to show
 	LastFMKey   string `json:"lastfmKey,omitempty"` // the person's own Last.fm API key
+	// Scrobble upload (the one feature that needs more than the key): the API's
+	// shared secret and the session key that "Connect Last.fm" obtains. Both are
+	// private, never sent to the page and never shared with rules.json.
+	LastFMSecret  string `json:"lastfmSecret,omitempty"`
+	LastFMSession string `json:"lastfmSession,omitempty"`
+	LastFMUser    string `json:"lastfmUser,omitempty"`
 
 	// LibraryFolders are the PC folders "Sync music" copies from. Each one is
 	// mirrored under MUSIC/ on the player.
@@ -72,6 +78,10 @@ func (st *Settings) Validate() error {
 	}
 	st.LibraryFolders = CleanFolders(st.LibraryFolders)
 	st.LastFMKey = strings.TrimSpace(st.LastFMKey)
+	st.LastFMSecret = strings.TrimSpace(st.LastFMSecret)
+	if strings.ContainsAny(st.LastFMSecret, " \t\r\n&=?#/") {
+		return errors.New("the Last.fm shared secret has characters a secret never has: copy just the 32-character secret")
+	}
 	if strings.ContainsAny(st.LastFMKey, " \t\r\n&=?#/") {
 		return errors.New("the Last.fm key has characters a key never has: copy just the 32-character key")
 	}

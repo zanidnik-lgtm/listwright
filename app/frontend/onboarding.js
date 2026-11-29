@@ -158,7 +158,7 @@ function obOnline() {
       h('li', null, 'Open ', h('button', { class: 'ob-link', type: 'button', id: 'ob-lfopen', onclick: () => openExternal(LASTFM_KEY_URL) }, LASTFM_KEY_URL), ' in your browser.'),
       h('li', null, 'Application name: ', h('b', null, 'Listwright'), '. Description: anything, for example “playlists for my own music”.'),
       h('li', null, 'Leave the callback URL and the application homepage empty.'),
-      h('li', null, 'Copy the ', h('b', null, 'API key'), ' and paste it below. The shared secret is not needed: do not paste it.')),
+      h('li', null, 'Copy the ', h('b', null, 'API key'), ' and paste it below. The shared secret is not needed for playlists: leave it out. Only the optional “send plays to Last.fm” feature needs it, and that is set up later in Settings.')),
     keyIn,
     h('div', { style: 'display:flex;gap:10px;align-items:center;margin-top:8px' }, testBtn, res),
     h('div', { class: 'note', style: 'margin:6px 0 0' }, 'Test key makes one request to Last.fm, only when you press it.')) : null;

@@ -46,6 +46,11 @@ type App struct {
 
 	sy syncState
 
+	// OpenURL opens an address in the browser; main sets it. Nil in tests.
+	OpenURL       func(url string)
+	scrobbleToken string                  // the Last.fm sign-in token waiting for approval
+	scrobbled     map[string]scrobbleSent // logs sent in full, by storage root
+
 	kmu   sync.Mutex
 	roots []string // the storage roots Storages last listed: preview audio may be served from them
 	media *media.Server

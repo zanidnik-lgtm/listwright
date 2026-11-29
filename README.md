@@ -165,7 +165,7 @@ cd app && wails build      # app/build/bin/Listwright.exe
   works) and only for files inside a storage the app detected, after the path is
   cleaned and symlinks are resolved: no traversal, no arbitrary file reads. An
   ALAC file inside `.m4a` is only found out when it fails to play; the player then
-  says so and moves on. Not included: queues, equaliser, gapless, scrobbling.
+  says so and moves on. Not included: queues, equaliser, gapless (and the preview player does not scrobble; see Scrobble upload for the player's own log).
 
 - **Sync music:** copy your PC music to a storage. In **Settings** choose one or
   more *PC library folders*; each is mirrored under `MUSIC/` keeping the folders
@@ -261,6 +261,25 @@ cd app && wails build      # app/build/bin/Listwright.exe
     `LISTWRIGHT_CACHE_DIR` moves the cache; the tests use local fake servers
     and make no real network calls.
 
+- **Scrobble upload:** if `.scrobbler.log` is at the root of a storage (written by
+  unknown321's scrobbler mod in the Audioscrobbler/Rockbox portable log format;
+  Listwright only reads that documented format and uses none of the mod's code),
+  the **Device** page offers *Send N plays to Last.fm*. Only listened (`L`) lines
+  count; skipped (`S`) lines and unreadable lines are reported and not sent. With
+  `#TZ/UNKNOWN` the times are read as this computer's local time. Plays go to
+  `track.scrobble` in batches of 50. This feature, and only this one, needs the
+  **shared secret** of your Last.fm API account (Settings, next to the key) plus
+  a session key from Last.fm's desktop sign-in: *Connect Last.fm* opens the
+  approval page in your browser, then *I've approved it* fetches the session.
+  The secret and the session key are stored only in `settings.json` (owner-only)
+  and never shown to the window again. After every batch is accepted, *Archive
+  the log on the player* (after a confirmation) renames `.scrobbler.log` to
+  `.scrobbler-<date>.log`: the one write to a file Listwright did not create,
+  limited to that exact name, never replacing an existing file, and not offered
+  after a failed upload. The scrobbler's Beep Settings must be off for it to log
+  (per the mod). Tests use `httptest` only; `LISTWRIGHT_LASTFM_URL` and
+  `LISTWRIGHT_LASTFM_AUTH_URL` redirect the two Last.fm addresses.
+
 - **Language Study:** the 🎓 button next to a track, album or artist in the Library
   and on a manual playlist sends those tracks to `LEARNING/` at the storage root
   (the folder the player's Language Study feature reads; an existing
@@ -311,7 +330,8 @@ what it sends. Last.fm needs a free key of your own (Listwright ships none):
 2. Application name: `Listwright`. Description: anything, for example
    "playlists for my own music". Leave the callback URL and homepage empty.
 3. Copy the **API key** and paste it into the wizard or into Settings. The
-   shared secret is not needed: do not paste it.
+   shared secret is not needed for playlists: leave it out of the wizard. Only the
+   optional *Send plays to Last.fm* feature (below) needs it.
 4. *Test key* makes one request to Last.fm, only when you press it.
 
 ## Roadmap

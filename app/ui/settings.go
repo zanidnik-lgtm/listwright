@@ -16,6 +16,11 @@ type SettingsView struct {
 	Colours       []string `json:"colours"`
 	LastFMKeySet  bool     `json:"lastfmKeySet"`
 	LastFMKeyTail string   `json:"lastfmKeyTail"`
+	// The shared secret and session key are never sent to the page: only whether
+	// they are saved, and the Last.fm user name of the session.
+	LastFMSecretSet bool   `json:"lastfmSecretSet"`
+	LastFMConnected bool   `json:"lastfmConnected"`
+	LastFMUser      string `json:"lastfmUser"`
 	// PC folders that Sync music copies from.
 	LibraryFolders []LibFolder `json:"libraryFolders"`
 	// OnlineLookups is the switch for lyrics and cover art lookups.
@@ -30,7 +35,8 @@ type SettingsView struct {
 }
 
 func settingsView(a *App, st config.Settings) SettingsView {
-	v := SettingsView{DeviceColor: st.DeviceColor, DeviceModel: st.DeviceModel, Colours: config.Colours, LastFMKeySet: st.LastFMKey != "", LibraryFolders: libFolders(st), OnlineLookups: st.OnlineLookups, Onboarded: st.Onboarded, SyncRemove: st.SyncRemove, SyncArt: st.SyncArt, EmbedArt: st.EmbedArt}
+	v := SettingsView{DeviceColor: st.DeviceColor, DeviceModel: st.DeviceModel, Colours: config.Colours, LastFMKeySet: st.LastFMKey != "", LibraryFolders: libFolders(st), OnlineLookups: st.OnlineLookups, Onboarded: st.Onboarded, SyncRemove: st.SyncRemove, SyncArt: st.SyncArt, EmbedArt: st.EmbedArt,
+		LastFMSecretSet: st.LastFMSecret != "", LastFMConnected: st.LastFMSession != "", LastFMUser: st.LastFMUser}
 	if n := len(st.LastFMKey); n > 4 {
 		v.LastFMKeyTail = st.LastFMKey[n-4:]
 	}
@@ -48,15 +54,17 @@ func (a *App) Settings() (SettingsView, error) {
 
 // SettingsIn is a change to the preferences. A nil LastFMKey keeps the saved key.
 type SettingsIn struct {
-	DeviceColor    string  `json:"deviceColor"`
-	DeviceModel    string  `json:"deviceModel"`
-	LastFMKey      *string `json:"lastfmKey"`
-	ClearLastFMKey bool    `json:"clearLastfmKey"`
-	OnlineLookups  *bool   `json:"onlineLookups"` // nil keeps the saved choice
-	Onboarded      *bool   `json:"onboarded"`     // nil keeps the saved choice
-	SyncRemove     *bool   `json:"syncRemove"`    // nil keeps the saved choice
-	SyncArt        *bool   `json:"syncArt"`       // nil keeps the saved choice
-	EmbedArt       *bool   `json:"embedArt"`      // nil keeps the saved choice
+	DeviceColor       string  `json:"deviceColor"`
+	DeviceModel       string  `json:"deviceModel"`
+	LastFMKey         *string `json:"lastfmKey"`
+	ClearLastFMKey    bool    `json:"clearLastfmKey"`
+	LastFMSecret      *string `json:"lastfmSecret"` // nil keeps the saved secret
+	ClearLastFMSecret bool    `json:"clearLastfmSecret"`
+	OnlineLookups     *bool   `json:"onlineLookups"` // nil keeps the saved choice
+	Onboarded         *bool   `json:"onboarded"`     // nil keeps the saved choice
+	SyncRemove        *bool   `json:"syncRemove"`    // nil keeps the saved choice
+	SyncArt           *bool   `json:"syncArt"`       // nil keeps the saved choice
+	EmbedArt          *bool   `json:"embedArt"`      // nil keeps the saved choice
 }
 
 // SaveSettings validates and saves the preferences.
@@ -71,7 +79,19 @@ func (a *App) SaveSettings(in SettingsIn) (SettingsView, error) {
 	if in.ClearLastFMKey {
 		st.LastFMKey = ""
 	} else if in.LastFMKey != nil {
+		if *in.LastFMKey != st.LastFMKey {
+			st.LastFMSession, st.LastFMUser = "", "" // a session belongs to the key it was made with
+		}
 		st.LastFMKey = *in.LastFMKey
+	}
+	if in.ClearLastFMSecret {
+		st.LastFMSecret, st.LastFMSession, st.LastFMUser = "", "", ""
+	} else if in.LastFMSecret != nil && *in.LastFMSecret != st.LastFMSecret {
+		st.LastFMSecret = *in.LastFMSecret
+		st.LastFMSession, st.LastFMUser = "", "" // a session belongs to the key and secret it was made with
+	}
+	if st.LastFMKey == "" || in.ClearLastFMKey {
+		st.LastFMSession, st.LastFMUser = "", ""
 	}
 	if in.OnlineLookups != nil {
 		st.OnlineLookups = *in.OnlineLookups

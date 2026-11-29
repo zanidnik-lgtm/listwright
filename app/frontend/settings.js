@@ -107,6 +107,7 @@ async function viewSettings(main, live) {
         h('div', null, h('button', { class: 'btn', type: 'button', id: 'openfolder', onclick: async () => {
           try { await call('OpenSettingsFolder'); } catch (e) { status.textContent = ''; alert(msg(e)); }
         } }, 'Open folder')),
-        h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, keyIn, keyBtn, clearBtn, keyState)))));
+        h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, keyIn, keyBtn, clearBtn, keyState)),
+      lastfmConnectCard(sv, save, status))));
   drawn();
 }
