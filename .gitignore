@@ -10,3 +10,7 @@
 # Local code-map caches
 .base-ast/
 .base-ast-cache/
+
+# Desktop app build output and generated bindings
+/app/build/bin/
+/app/frontend/wailsjs/

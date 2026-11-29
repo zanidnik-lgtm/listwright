@@ -1,0 +1,162 @@
+// Package device finds connected players and describes what is on them.
+// It only reads: nothing here writes to a drive.
+package device
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/zanidnik-lgtm/listwright/internal/drive"
+	"github.com/zanidnik-lgtm/listwright/internal/library"
+	"github.com/zanidnik-lgtm/listwright/internal/m3u"
+)
+
+// Kinds of storage. The player mounts internal memory and the microSD card as
+// two separate drives; which is which is a guess from the volume label.
+const (
+	Internal = "internal"
+	MicroSD  = "microsd"
+	Unknown  = "unknown"
+)
+
+// Playlist is a playlist file found on a drive.
+type Playlist struct {
+	Rel    string `json:"rel"` // relative to the drive root, forward slashes
+	Name   string `json:"name"`
+	Tracks int    `json:"tracks"`
+	Owned  bool   `json:"owned"` // written by Listwright (listed in .listwright.json)
+}
+
+// Storage is one mounted drive that looks like a player's storage.
+type Storage struct {
+	Root       string     `json:"root"`
+	Label      string     `json:"label"`
+	Kind       string     `json:"kind"`
+	MusicDir   string     `json:"musicDir"` // the MUSIC folder's real name, "" if the drive has none
+	Tracks     int        `json:"tracks"`
+	FreeBytes  uint64     `json:"freeBytes"`
+	TotalBytes uint64     `json:"totalBytes"`
+	Playlists  []Playlist `json:"playlists"`
+	Error      string     `json:"error,omitempty"`
+}
+
+// MusicDir returns the name of the MUSIC folder at root (any capitalisation),
+// or "" if there is none.
+func MusicDir(root string) string {
+	ents, err := os.ReadDir(root)
+	if err != nil {
+		return ""
+	}
+	for _, e := range ents {
+		if e.IsDir() && strings.EqualFold(e.Name(), "MUSIC") {
+			return e.Name()
+		}
+	}
+	return ""
+}
+
+// Detect inspects every candidate root and keeps the ones with a MUSIC folder.
+func Detect(candidates []string) []Storage {
+	var out []Storage
+	seen := map[string]bool{}
+	for _, c := range candidates {
+		k := strings.ToLower(filepath.Clean(c))
+		if seen[k] || MusicDir(c) == "" {
+			continue
+		}
+		seen[k] = true
+		out = append(out, Inspect(c))
+	}
+	Classify(out)
+	return out
+}
+
+// Inspect describes the drive at root: tracks, free space, playlists.
+func Inspect(root string) Storage {
+	s := Storage{Root: root, Label: volumeLabel(root), MusicDir: MusicDir(root), Kind: Unknown, Playlists: []Playlist{}}
+	s.FreeBytes, s.TotalBytes = space(root)
+	d, err := drive.Open(root)
+	if err != nil {
+		s.Error = err.Error()
+	}
+	s.Tracks, s.Playlists = survey(root, d)
+	return s
+}
+
+// Playlists lists the playlist files on the drive, marking which ones
+// Listwright wrote.
+func Playlists(root string, d *drive.Drive) []Playlist {
+	_, pls := survey(root, d)
+	return pls
+}
+
+// survey walks root once: it counts audio files and collects m3u/m3u8 files.
+func survey(root string, d *drive.Drive) (int, []Playlist) {
+	tracks := 0
+	pls := []Playlist{}
+	filepath.WalkDir(root, func(p string, e fs.DirEntry, err error) error {
+		if err != nil {
+			if e != nil && e.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		name := e.Name()
+		if e.IsDir() {
+			if p != root && library.SkipDir(name) {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if strings.HasPrefix(name, "._") {
+			return nil
+		}
+		ext := strings.ToLower(filepath.Ext(name))
+		switch {
+		case library.AudioExt[ext]:
+			tracks++
+		case ext == ".m3u" || ext == ".m3u8":
+			rel, err := filepath.Rel(root, p)
+			if err != nil {
+				return nil
+			}
+			rel = filepath.ToSlash(rel)
+			pl := Playlist{Rel: rel, Name: name}
+			if data, err := os.ReadFile(p); err == nil {
+				pl.Tracks = len(m3u.Parse(data))
+			}
+			pl.Owned = d != nil && d.Owns(rel)
+			pls = append(pls, pl)
+		}
+		return nil
+	})
+	sort.Slice(pls, func(i, j int) bool { return strings.ToLower(pls[i].Rel) < strings.ToLower(pls[j].Rel) })
+	return tracks, pls
+}
+
+// Classify guesses internal memory versus microSD from the volume labels.
+// The A50 series names its internal storage WALKMAN; this is a guess, so the
+// window shows the label and lets the person see which drive is which.
+func Classify(ss []Storage) {
+	internal := false
+	for i := range ss {
+		if ss[i].Kind == "" {
+			ss[i].Kind = Unknown
+		}
+	}
+	for i := range ss {
+		l := strings.ToUpper(ss[i].Label)
+		if strings.Contains(l, "WALKMAN") || strings.HasPrefix(l, "NW-") {
+			ss[i].Kind = Internal
+			internal = true
+		}
+	}
+	for i := range ss {
+		if ss[i].Kind != Internal && internal {
+			ss[i].Kind = MicroSD
+		}
+	}
+}

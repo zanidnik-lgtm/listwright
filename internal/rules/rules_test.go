@@ -79,3 +79,18 @@ func TestValidate(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestFieldsAreAllValid(t *testing.T) {
+	for _, f := range Fields() {
+		for _, op := range f.Ops {
+			v := "x"
+			if f.Numeric {
+				v = "5"
+			}
+			r := Rule{Name: "t", Conds: []Cond{{Field: f.Name, Op: op, Value: v}}}
+			if err := r.Validate(); err != nil {
+				t.Errorf("%s %s: %v", f.Name, op, err)
+			}
+		}
+	}
+}

@@ -97,3 +97,19 @@ func (d *Drive) save() error {
 func clean(rel string) string { return strings.TrimPrefix(filepath.ToSlash(rel), "/") }
 
 func key(rel string) string { return strings.ToLower(clean(rel)) }
+
+// Remove deletes one file Listwright wrote and drops it from the manifest.
+// A file that is not in the manifest is never touched.
+func (d *Drive) Remove(rel string) error {
+	k := key(rel)
+	own, ok := d.owned[k]
+	if !ok {
+		return fmt.Errorf("%s was not written by listwright; leaving it alone", rel)
+	}
+	err := os.Remove(filepath.Join(d.Root, filepath.FromSlash(own)))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	delete(d.owned, k)
+	return d.save()
+}
