@@ -1,0 +1,67 @@
+'use strict';
+// Settings screen: the device drawing (model, colour) and the person's own
+// Last.fm API key. The key is stored in settings.json on this computer only and
+// is never sent back to the page after it is saved.
+
+async function viewSettings(main, live) {
+  const sv = await call('Settings');
+  if (!live()) return;
+  state.settings = sv;
+  const status = h('span', { class: 'note', style: 'margin:0', role: 'status' });
+  const { content } = frame(main, 'Settings', status);
+  const draft = { deviceColor: sv.deviceColor, deviceModel: sv.deviceModel };
+
+  const preview = h('div', { class: 'dev-big', id: 'dev-preview' });
+  const drawn = () => {
+    const d = deviceFor(current());
+    preview.replaceChildren(deviceSVG(d.body, draft.deviceColor));
+  };
+  const save = async (extra, okText) => {
+    try {
+      const r = await call('SaveSettings', Object.assign({ deviceColor: draft.deviceColor, deviceModel: draft.deviceModel }, extra || {}));
+      state.settings = r; Object.assign(sv, r);
+      status.textContent = okText || 'Saved.';
+      renderNav();
+      return r;
+    } catch (e) { status.textContent = ''; alert(msg(e)); }
+  };
+
+  const det = current();
+  const detected = det && det.model && det.model.known ? 'Detected on this player: ' + det.model.name + '.' : 'Nothing on this player names its model, so the generic A55 drawing is used.';
+  const modelSel = h('select', { id: 'dmodel', 'aria-label': 'Device drawing', onchange: e => { draft.deviceModel = e.target.value; state.settings = Object.assign({}, state.settings, draft); drawn(); save(); } },
+    [['auto', 'Pick from the connected player'], ['a55', 'NW-A55 / A50 series'], ['zx', 'ZX300-style body']].map(([v, l]) => h('option', { value: v, selected: v === draft.deviceModel }, l)));
+  const swatches = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Colour' }, sv.colours.map(c =>
+    h('button', { type: 'button', role: 'radio', 'aria-checked': String(c === draft.deviceColor), class: c === draft.deviceColor ? 'on' : '', 'data-colour': c, onclick: e => {
+      draft.deviceColor = c; state.settings = Object.assign({}, state.settings, draft);
+      swatches.querySelectorAll('button').forEach(b => { const on = b.dataset.colour === c; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+      drawn(); save();
+    } }, h('span', { class: 'sw', style: 'background:' + DEVICE_COLOURS[c][1] }), DEVICE_COLOURS[c][0])));
+
+  const keyIn = h('input', { type: 'password', id: 'lfkey', autocomplete: 'off', spellcheck: 'false', placeholder: sv.lastfmKeySet ? '•••• •••• saved key ends …' + sv.lastfmKeyTail : 'Paste your Last.fm API key', 'aria-label': 'Last.fm API key', style: 'width:340px' });
+  const keyState = h('span', { class: 'pill' + (sv.lastfmKeySet ? '' : ' mute') }, sv.lastfmKeySet ? 'Key saved' : 'No key');
+  const keyBtn = h('button', { class: 'btn pri', type: 'button', id: 'lfsave', onclick: async () => {
+    const v = keyIn.value.trim();
+    if (!v) { status.textContent = 'Paste a key first.'; return; }
+    const r = await save({ lastfmKey: v }, 'Last.fm key saved on this computer.');
+    if (r) { keyIn.value = ''; go('settings'); }
+  } }, 'Save key');
+  const clearBtn = h('button', { class: 'btn', type: 'button', id: 'lfclear', disabled: !sv.lastfmKeySet, onclick: async () => {
+    const r = await save({ clearLastfmKey: true }, 'Last.fm key removed.');
+    if (r) go('settings');
+  } }, 'Remove key');
+
+  content.append(h('div', { class: 'two', style: 'grid-template-columns:200px 1fr;height:auto' },
+    h('div', { class: 'devcard' }, preview, h('b', { class: 'dn' }, deviceFor(det).name)),
+    h('div', { class: 'col', style: 'gap:22px;max-width:640px' },
+      h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
+        h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Player drawing'),
+        h('div', { class: 'note', style: 'margin:0' }, detected + ' Listwright guesses the model from the volume label and the small files at the root of the drive; it has not been checked on a real player.'),
+        h('div', { class: 'field' }, h('label', { class: 'label', for: 'dmodel' }, 'Drawing'), modelSel),
+        h('div', { class: 'field' }, h('span', { class: 'label' }, 'Colour'), swatches,
+          h('div', { class: 'note', style: 'margin:0' }, 'The ZX300-style drawing only comes in black and silver: any colour but black shows silver.'))),
+      h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
+        h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Last.fm'),
+        h('div', { class: 'note', style: 'margin:0' }, 'Only the From your taste screen uses this, and only if you choose the Last.fm engine. Make a free key at last.fm/api and paste it here. Listwright ships none. The key is kept in ' + sv.path + ' on this computer, and only artist names are ever sent to Last.fm.'),
+        h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, keyIn, keyBtn, clearBtn, keyState)))));
+  drawn();
+}

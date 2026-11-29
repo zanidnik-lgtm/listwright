@@ -165,8 +165,13 @@ func (a *App) Rules() (RulesView, error) {
 	return RulesView{Path: a.cfg.RulesPath(), File: f}, nil
 }
 
-// SaveRules validates and saves the whole rules file.
-func (a *App) SaveRules(f rules.File) error { return a.cfg.Save(&f) }
+// SaveRules validates and saves the smart playlists. Only the playlists are
+// replaced: the format the probe chose stays as it is on disk.
+func (a *App) SaveRules(f rules.File) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.cfg.SetPlaylists(f.Playlists)
+}
 
 // PreviewRule counts what a rule matches on the drive's library.
 func (a *App) PreviewRule(root string, r rules.Rule) (plan.Preview, error) {

@@ -42,6 +42,7 @@ const state = {
   storages: [],
   root: localStorage.getItem('root') || '',
   info: null,
+  settings: null,
   styleSet: false,
   edit: null,     // smart playlist editor: {file, idx, saved}
   plan: null,     // last reviewed plan
@@ -57,6 +58,7 @@ const SCREENS = [
   ['smart', 'Smart playlists'],
   ['write', 'Write to player'],
   ['probe', 'Format probe'],
+  ['settings', 'Settings'],
 ];
 
 function storageName(s) {
@@ -75,6 +77,8 @@ function renderNav() {
       id === 'smart' && state.edit ? h('span', { class: 'n' }, state.edit.file.playlists.length) : null)),
     h('button', { class: 'nav', type: 'button', disabled: true, title: 'Not in this version' }, 'Manual playlists', h('span', { class: 'n' }, 'soon')));
   const c = current();
+  const d = deviceFor(c);
+  document.getElementById('devsm').replaceChildren(deviceSVG(c ? d.body : 'none', d.colour));
   document.getElementById('cur').textContent = c ? storageName(c) + (c.label ? ' (' + c.label + ')' : '') + '  ' + c.root : (state.root || 'No storage chosen');
 }
 
@@ -84,7 +88,7 @@ function go(screen) {
   const main = document.getElementById('main');
   const my = ++renderId;
   main.replaceChildren();
-  const fn = { device: viewDevice, library: viewLibrary, smart: viewSmart, write: viewWrite, probe: viewProbe }[screen];
+  const fn = { device: viewDevice, library: viewLibrary, smart: viewSmart, write: viewWrite, probe: viewProbe, settings: viewSettings }[screen];
   fn(main, () => my === renderId).catch(e => {
     if (my === renderId) main.replaceChildren(h('div', { class: 'content' }, h('div', { class: 'err', role: 'alert' }, msg(e))));
   });
@@ -125,6 +129,7 @@ async function refreshStorages() {
   state.storages = (await call('Storages')) || [];
   if (!state.storages.some(s => s.root === state.root)) state.root = state.storages.length ? state.storages[0].root : '';
   const rv = await call('Rules');
+  state.settings = await call('Settings');
   state.styleSet = !!(rv.file && rv.file.style);
   if (!state.edit) state.edit = { file: rv.file, idx: rv.file.playlists.length ? 0 : -1, saved: JSON.stringify(rv.file) };
   renderNav();
@@ -146,10 +151,11 @@ async function viewDevice(main, live) {
   if (ss.length) head.insertBefore(h('span', { class: 'pill' }, h('span', { class: 'led' }), 'Detected'), head.querySelector('.sp'));
 
   const grid = h('div', { class: 'stores' },
-    h('div', { class: 'devcard' }, h('div', { class: 'dev-big', 'aria-label': 'Device drawing goes here' }, 'device drawing'), h('b', { class: 'dn' }, ss.length ? 'Sony NW-A50 series' : 'Not connected')),
+    h('div', { class: 'devcard' }, h('div', { class: 'dev-big' }, deviceSVG(deviceFor(current()).body, deviceFor(current()).colour)), h('b', { class: 'dn' }, deviceFor(current()).name)),
     ss.map(storeCard));
   content.replaceChildren(
     ss.length ? grid : h('div', { class: 'empty' },
+      h('div', { class: 'dev-big', style: 'margin:0 auto 16px' }, deviceSVG('none', 'black')),
       h('p', null, 'Connect the player over USB (as a drive), or pick its folder by hand.'),
       h('p', { class: 'note' }, 'Listwright looks for a drive with a MUSIC folder: drive letters on Windows, /Volumes on macOS, /media/$USER and /run/media/$USER on Linux.')),
     h('p', { class: 'note' }, 'A playlist can only list tracks from its own storage, so Listwright builds each storage separately. Playlists marked foreign were not written by Listwright and are never changed.'),

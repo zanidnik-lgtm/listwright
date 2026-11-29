@@ -40,6 +40,7 @@ type Storage struct {
 	FreeBytes  uint64     `json:"freeBytes"`
 	TotalBytes uint64     `json:"totalBytes"`
 	Playlists  []Playlist `json:"playlists"`
+	Model      Model      `json:"model"` // which player this looks like (drawing); a guess from the label and root files
 	Error      string     `json:"error,omitempty"`
 }
 
@@ -77,6 +78,7 @@ func Detect(candidates []string) []Storage {
 // Inspect describes the drive at root: tracks, free space, playlists.
 func Inspect(root string) Storage {
 	s := Storage{Root: root, Label: volumeLabel(root), MusicDir: MusicDir(root), Kind: Unknown, Playlists: []Playlist{}}
+	s.Model = identifyRoot(root, s.Label)
 	s.FreeBytes, s.TotalBytes = space(root)
 	d, err := drive.Open(root)
 	if err != nil {

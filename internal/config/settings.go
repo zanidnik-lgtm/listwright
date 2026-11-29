@@ -1,0 +1,112 @@
+package config
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/zanidnik-lgtm/listwright/internal/rules"
+)
+
+// Settings are the window's own preferences. They live in settings.json, next
+// to rules.json but never inside it: the rules file is meant to be shared and
+// read by the command-line tool, and settings hold a private Last.fm key.
+type Settings struct {
+	DeviceColor string `json:"deviceColor"`         // black, blue, red, green or white
+	DeviceModel string `json:"deviceModel"`         // auto, a55 or zx: which drawing to show
+	LastFMKey   string `json:"lastfmKey,omitempty"` // the person's own Last.fm API key
+}
+
+// Colours the device drawing offers (Sony's names are not used).
+var Colours = []string{"black", "blue", "red", "green", "white"}
+
+// DefaultSettings are used until something is saved.
+func DefaultSettings() Settings { return Settings{DeviceColor: "black", DeviceModel: "auto"} }
+
+// SettingsPath is where settings.json lives.
+func (s Store) SettingsPath() string { return filepath.Join(s.Dir, "settings.json") }
+
+// Validate normalises and checks a settings value.
+func (st *Settings) Validate() error {
+	if st.DeviceColor == "" {
+		st.DeviceColor = "black"
+	}
+	if st.DeviceModel == "" {
+		st.DeviceModel = "auto"
+	}
+	ok := false
+	for _, c := range Colours {
+		ok = ok || c == st.DeviceColor
+	}
+	if !ok {
+		return fmt.Errorf("unknown colour %q", st.DeviceColor)
+	}
+	switch st.DeviceModel {
+	case "auto", "a55", "zx":
+	default:
+		return fmt.Errorf("unknown device model %q", st.DeviceModel)
+	}
+	st.LastFMKey = strings.TrimSpace(st.LastFMKey)
+	if strings.ContainsAny(st.LastFMKey, " \t\r\n&=?#/") {
+		return errors.New("the Last.fm key has characters a key never has: copy just the 32-character key")
+	}
+	return nil
+}
+
+// LoadSettings reads settings.json; a missing file gives the defaults.
+func (s Store) LoadSettings() (Settings, error) {
+	st := DefaultSettings()
+	data, err := os.ReadFile(s.SettingsPath())
+	if errors.Is(err, os.ErrNotExist) {
+		return st, nil
+	}
+	if err != nil {
+		return st, err
+	}
+	if err := json.Unmarshal(data, &st); err != nil {
+		return DefaultSettings(), fmt.Errorf("%s: %w", s.SettingsPath(), err)
+	}
+	if err := st.Validate(); err != nil {
+		return DefaultSettings(), fmt.Errorf("%s: %w", s.SettingsPath(), err)
+	}
+	return st, nil
+}
+
+// SaveSettings validates and writes settings.json (readable by the owner only,
+// because it can hold a key).
+func (s Store) SaveSettings(st Settings) error {
+	if err := st.Validate(); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(st, "", "  ")
+	if err != nil {
+		return err
+	}
+	return s.writeAtomic(s.SettingsPath(), append(data, '\n'), 0o600)
+}
+
+func (s Store) writeAtomic(path string, data []byte, perm os.FileMode) error {
+	if err := os.MkdirAll(s.Dir, 0o755); err != nil {
+		return err
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, data, perm); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
+// SetPlaylists replaces only the smart-playlist rules in rules.json. The style
+// the probe chose and the playlist folder are read from disk and kept, so a
+// window that loaded its copy before the probe ran cannot wipe them.
+func (s Store) SetPlaylists(pls []rules.Rule) error {
+	f, err := s.Load()
+	if err != nil {
+		return err
+	}
+	f.Playlists = pls
+	return s.Save(f)
+}
