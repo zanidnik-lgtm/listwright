@@ -14,7 +14,8 @@ write.
 
 ## Status
 
-Early. The command-line tool works. A desktop window follows.
+Early. The command-line tool and the desktop window (below) work on fake
+drives; nothing has been run on a real player yet.
 
 **The exact playlist format the A50 firmware accepts is not yet verified on a
 device.** Sony's help guide confirms the following:
@@ -104,17 +105,59 @@ go build -o listwright ./cmd/listwright       # macOS / Linux
 go test ./...
 ```
 
-## Desktop window (phase 1)
+## Desktop window
 
-`app/` is a Wails v2 window (Go + plain JS) over the same `internal/` packages:
-device detection, library browser, smart playlist editor with live match count,
-a write review (nothing is written without it) and the format probe wizard.
-Rules and the chosen format are saved in `os.UserConfigDir()/Listwright/rules.json`,
-the same format the command line reads.
+`app/` is a Wails v2 window (Go + plain JS, no framework) over the same
+`internal/` packages. Nothing is written to a player without the write review.
 
 ```
 cd app && wails build      # app/build/bin/Listwright.exe
 ```
+
+- **Device:** the connected storages, with a line drawing of the player (an
+  NW-A55 or a ZX300-style body; a dashed outline when nothing is connected). The
+  model is guessed from the volume label and small files at the root of the drive
+  (a name like `NW-A55`); when nothing names it the generic A55 is drawn. This
+  guess has not been checked on a real player. The colour and a model override
+  are in **Settings**. The drawings are original: no Sony photo, logo or
+  "WALKMAN" mark.
+- **Library:** browse the drive by artist and album. Search ignores case and
+  accents: `bjork` finds Björk, `agaetis` finds Ágætis byrjun.
+- **Smart playlists:** rules with a live match count (see above).
+- **Manual playlists:** the library on the left, a playlist on the right. Drag
+  tracks, albums or artists across (or press +), drag rows to reorder, remove
+  with ×. A counter shows n / 999 and an add that would pass 999 is refused.
+  Each playlist belongs to one storage: internal memory and microSD never mix.
+  Playlists are saved in the config folder (`manual.json`) in order.
+  *Import from player* reads a playlist already on the player, matches each line
+  to a file (relative to the playlist or from the drive root, `/` or `\` between
+  folders, with or without a drive letter) and makes a Listwright copy named
+  `<name> (copy)`. Lines that match nothing stay in the list, marked in red, and
+  are not written. The original file is only read, never changed.
+- **From your taste:** build playlists from music you already own.
+  - Seeds: paste a tracklist (`Artist - Title`, one per line) or import a CSV
+    (an Exportify export, or the "music library songs" file from Google Takeout
+    for YouTube Music; the columns are detected from the header). Each seed shows
+    how many of its tracks are in your library. A Spotify link is not read:
+    Listwright does not call the Spotify API; export the playlist with
+    [Exportify](https://exportify.app) or paste the list.
+  - *Offline* engine: matches tracks and artists to your library without regard
+    to accents, and ignores tags such as "feat. X", "- Remastered 2011" and
+    "(Live)". It builds "what you own" and "more from your artists" playlists and
+    can copy the list of tracks you are missing. Nothing leaves your computer.
+  - *Last.fm* engine: expands your seed artists with Last.fm's similar artists
+    and keeps the ones you own. You enter your own free API key in Settings
+    (Listwright ships none). **Only artist names are sent to Last.fm**; titles,
+    file paths and your playlists never are. Answers are cached under the user
+    cache folder, requests are paced to about five a second, and being offline or
+    using a wrong key gives a plain message (the Offline engine keeps working).
+  - There is no AI model anywhere. The playlists are saved as manual playlists
+    and go through the write review like all the others.
+
+Rules, manual playlists and the chosen format are kept in
+`os.UserConfigDir()/Listwright/` (`rules.json` is the same file the command line
+reads; `settings.json` holds the colour and your Last.fm key and is never
+shared with it).
 
 Bundled fonts (Sora, Instrument Sans, IBM Plex Mono) are under the SIL OFL; see
 `app/frontend/fonts/NOTICE.txt`.
@@ -122,11 +165,14 @@ Bundled fonts (Sora, Instrument Sans, IBM Plex Mono) are under the SIL OFL; see
 ## Roadmap
 
 1. Verify the format on a real A55 (probe) and make it the default.
-2. A desktop window: browse the library, edit rules with a live track count,
-   build manual playlists by drag and drop, and re-run everything with one
-   click after copying new music.
-3. Read and edit the playlists already on the player.
-4. Check whether the A30/A40/ZX300 behave the same.
+2. ~~A desktop window: library, smart playlists, write review, probe wizard~~
+   (phase 1); ~~device drawing, accent-insensitive search, manual playlists,
+   import from the player, From your taste~~ (phase 2).
+3. Edit and delete the playlists already on the player (today they can be
+   imported as copies, not changed).
+4. Check whether the A30/A40/ZX300 behave the same, and the device-model guess
+   on real hardware.
+5. Re-run everything with one click after copying new music (Sync).
 
 ## License
 
