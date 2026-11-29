@@ -1,4 +1,4 @@
-<title>Mixdeck Desktop</title>
+<title>Listwright Desktop</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Sora:wght@300;400;600&display=swap">
 <style>
@@ -66,7 +66,7 @@ input[type=text],input[type=number],select{background:var(--inset);border:1px so
 .stores{display:grid;grid-template-columns:170px 1fr 1fr;gap:20px;transition:opacity .2s}
 .stores.off .store,.stores.off+.note,.stores.off~.cta{opacity:.3}
 .devcard{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding-top:6px}
-.dev-big svg{height:290px;width:auto;display:block}
+.dev-big svg{height:300px;width:auto;display:block}
 .dev-sm svg{height:38px;width:auto;display:block}
 .foot .dev-sm{flex:none}
 .dn,.dn2{font:500 12px var(--f-mono)}
@@ -132,18 +132,18 @@ input[type=checkbox]{accent-color:var(--led);width:16px;height:16px}
 </style>
 <div class="wrap">
  <div class="top">
-  <div><h1>Mixdeck</h1><p>Desktop window mockups. Playlists for the NW-A55, written to its storage as a plain USB drive. Five screens at 1200 by 760 with sample data.</p></div>
+  <div><h1>Listwright</h1><p>Desktop window mockups. Playlists for the NW-A55, written to its storage as a plain USB drive. Six screens at 1200 by 760 with sample data.</p></div>
   <div class="switch"><span class="label">Device state</span>
    <select id="dm" aria-label="Device model"><option value="a55">NW-A55 &middot; 16 GB</option><option value="zx">NW-ZX300 family &middot; 64 GB</option><option value="none">No player connected</option></select>
-   <select id="dc" aria-label="Colour"><option value="grey">Grey</option><option value="black">Black</option><option value="blue">Blue</option><option value="red">Red</option><option value="green">Ash green</option></select>
+   <select id="dc" aria-label="Colour"><option value="black">Grayish black</option><option value="blue">Moonlit blue</option><option value="red">Twilight red</option><option value="green">Ash green</option><option value="white">White</option></select>
    <button class="btn" id="theme" type="button">Switch theme</button></div>
  </div>
 
  <section class="shot"><span class="label">1 &middot; Device</span><div class="scroll"><div class="win">
-  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>MIXDECK</b><span class="sp"></span><span class="label">v0.2</span></div>
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>LISTWRIGHT</b><span class="sp"></span><span class="label">v0.2</span></div>
   <div class="body">
    <aside class="side">
-    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Mixdeck</div>
+    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Listwright</div>
     <div class="nav on">Device</div><div class="nav">Library <span class="n">11,794</span></div><div class="nav">Smart playlists <span class="n">4</span></div><div class="nav">Manual playlists <span class="n">3</span></div><div class="nav">Sync</div><div class="nav">From your taste</div><div class="nav">Format probe</div>
     <div class="foot"><span class="dev-sm"></span><span class="dn"></span></div>
    </aside>
@@ -172,18 +172,18 @@ input[type=checkbox]{accent-color:var(--led);width:16px;height:16px}
         <div class="pl"><span class="pill mute">FOREIGN</span><span>Road trip.m3u</span><span class="num">61</span></div></div>
       </div>
      </div>
-     <p class="note">A playlist can only list tracks from its own storage, so Mixdeck builds each storage separately. Foreign playlists were not written by Mixdeck and are never changed.</p>
-     <div class="cta"><span class="led warn"></span><div><b>Playlist format not verified on this player</b><p>The firmware's accepted spelling (extension, BOM, slashes, paths) is not known yet. Mixdeck writes ten test playlists and asks which ones appear.</p></div><button class="btn pri" type="button">Run format probe</button></div>
+     <p class="note">A playlist can only list tracks from its own storage, so Listwright builds each storage separately. Foreign playlists were not written by Listwright and are never changed.</p>
+     <div class="cta"><span class="led warn"></span><div><b>Playlist format not verified on this player</b><p>The firmware's accepted spelling (extension, BOM, slashes, paths) is not known yet. Listwright writes ten test playlists and asks which ones appear.</p></div><button class="btn pri" type="button">Run format probe</button></div>
     </div>
    </div>
   </div>
  </div></div></section>
 
  <section class="shot"><span class="label">2 &middot; Smart playlist editor &middot; use the button to see the over-999 state</span><div class="scroll"><div class="win">
-  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>MIXDECK</b><span class="sp"></span><span class="label">microSD card</span></div>
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>LISTWRIGHT</b><span class="sp"></span><span class="label">microSD card</span></div>
   <div class="body">
    <aside class="side">
-    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Mixdeck</div>
+    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Listwright</div>
     <div class="nav">Device</div><div class="nav">Library <span class="n">11,794</span></div><div class="nav on">Smart playlists <span class="n">4</span></div><div class="nav">Manual playlists <span class="n">3</span></div><div class="nav">Sync</div><div class="nav">From your taste</div><div class="nav">Format probe</div>
     <div class="foot"><span class="dev-sm"></span><span class="dn"></span></div>
    </aside>
@@ -228,10 +228,10 @@ input[type=checkbox]{accent-color:var(--led);width:16px;height:16px}
  </div></div></section>
 
  <section class="shot"><span class="label">3 &middot; Manual playlist editor &middot; drag tracks from the left, drag rows to reorder</span><div class="scroll"><div class="win">
-  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>MIXDECK</b><span class="sp"></span><span class="label">microSD card</span></div>
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>LISTWRIGHT</b><span class="sp"></span><span class="label">microSD card</span></div>
   <div class="body">
    <aside class="side">
-    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Mixdeck</div>
+    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Listwright</div>
     <div class="nav">Device</div><div class="nav">Library <span class="n">11,794</span></div><div class="nav">Smart playlists <span class="n">4</span></div><div class="nav on">Manual playlists <span class="n">3</span></div><div class="nav">Sync</div><div class="nav">From your taste</div><div class="nav">Format probe</div>
     <div class="foot"><span class="dev-sm"></span><span class="dn"></span></div>
    </aside>
@@ -265,10 +265,10 @@ input[type=checkbox]{accent-color:var(--led);width:16px;height:16px}
  </div></div></section>
 
  <section class="shot"><span class="label">4 &middot; Format probe wizard</span><div class="scroll"><div class="win">
-  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>MIXDECK</b><span class="sp"></span><span class="label">Format probe &middot; internal memory</span></div>
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>LISTWRIGHT</b><span class="sp"></span><span class="label">Format probe &middot; internal memory</span></div>
   <div class="body">
    <aside class="side">
-    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Mixdeck</div>
+    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Listwright</div>
     <div class="nav">Device</div><div class="nav">Library <span class="n">11,794</span></div><div class="nav">Smart playlists <span class="n">4</span></div><div class="nav">Manual playlists <span class="n">3</span></div><div class="nav">Sync</div><div class="nav">From your taste</div><div class="nav on">Format probe</div>
     <div class="foot"><span class="dev-sm"></span><span class="dn"></span></div>
    </aside>
@@ -277,7 +277,7 @@ input[type=checkbox]{accent-color:var(--led);width:16px;height:16px}
      <div class="steps"><div class="step done"><span class="n">1</span>Write probes</div><div class="step done"><span class="n">2</span>Eject and rebuild</div><div class="step cur"><span class="n">3</span>Tick what worked</div><div class="step"><span class="n">4</span>Result</div></div>
      <div style="display:grid;grid-template-columns:1fr 330px;gap:22px;height:calc(100% - 60px)">
       <div class="col">
-       <div style="color:var(--ink2)">On the player, open Playlists. For each probe, tick whether it appeared and whether its tracks played. Every probe lists the same tracks, including accented paths (Bj&ouml;rk, Sigur R&oacute;s) and the deepest folder.</div>
+       <div style="color:var(--ink2)">On the player, open Playlists. For each probe, tick whether it appeared and whether its tracks played. Every probe lists the same tracks, including accented paths (Bj&ouml;rk, Sigur R&oacute;s) and the deepest folder. Files: LISTWRIGHT PROBE 01 to 10 and LISTWRIGHT PROBE KEY.txt.</div>
        <div class="card" style="overflow:hidden;flex:1">
         <div class="pr label"><span>Probe</span><span>Spelling</span><span style="text-align:center">Appeared</span><span style="text-align:center">Played</span></div>
         <div class="pr"><b class="num">01</b><span>m3u8, relative, / , #EXTM3U, CRLF, no BOM (the baseline)</span><label class="chk"><input type="checkbox" checked aria-label="01 appeared"></label><label class="chk"><input type="checkbox" checked aria-label="01 played"></label></div>
@@ -298,7 +298,7 @@ input[type=checkbox]{accent-color:var(--led);width:16px;height:16px}
        <div><span class="pill"><span class="led"></span>FORMAT SET</span></div>
        <div class="mono" style="font-size:14px">Format set: .m3u8, no BOM, / separators, paths relative to the playlist, extended, CRLF</div>
        <div class="kv mono"><span>ext</span><span>.m3u8</span><span>bom</span><span>false</span><span>backslash</span><span>false</span><span>fromRoot</span><span>false</span><span>extended</span><span>true</span><span>crlf</span><span>true</span></div>
-       <div class="note" style="margin:0">Probe 06 appeared but did not play, so .m3u is rejected. Saved as the default style for every build. Then Mixdeck removes the probes.</div>
+       <div class="note" style="margin:0">Probe 06 appeared but did not play, so .m3u is rejected. Saved as the default style for every build. Then Listwright removes the probes.</div>
        <button class="btn led" type="button">Save as default style</button>
       </div>
      </div>
@@ -308,10 +308,10 @@ input[type=checkbox]{accent-color:var(--led);width:16px;height:16px}
  </div></div></section>
 
  <section class="shot"><span class="label">5 &middot; Sync review, before anything is written</span><div class="scroll"><div class="win">
-  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>MIXDECK</b><span class="sp"></span><span class="label">Dry run</span></div>
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>LISTWRIGHT</b><span class="sp"></span><span class="label">Dry run</span></div>
   <div class="body">
    <aside class="side">
-    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Mixdeck</div>
+    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Listwright</div>
     <div class="nav">Device</div><div class="nav">Library <span class="n">11,794</span></div><div class="nav">Smart playlists <span class="n">4</span></div><div class="nav">Manual playlists <span class="n">3</span></div><div class="nav on">Sync</div><div class="nav">From your taste</div><div class="nav">Format probe</div>
     <div class="foot"><span class="dev-sm"></span><span class="dn"></span></div>
    </aside>
@@ -331,11 +331,11 @@ input[type=checkbox]{accent-color:var(--led);width:16px;height:16px}
      </div>
      <div>
       <div class="card grp" style="border-color:var(--tape)"><div class="gh"><span class="pill warn">NOT TOUCHED</span><b>2 foreign playlists</b></div>
-       <div class="dl"><span class="sym same-c">&ne;</span><span>Road trip.m3u</span><span class="sp"></span><span class="note" style="margin:0">not in .mixdeck.json</span></div>
-       <div class="dl"><span class="sym same-c">&ne;</span><span>Dinner.m3u</span><span class="sp"></span><span class="note" style="margin:0">not in .mixdeck.json</span></div>
-       <div class="dl" style="color:var(--ink2)">Mixdeck did not write these, so it leaves them alone. If a new playlist has the same name as one of them, the build stops unless you force it.</div></div>
+       <div class="dl"><span class="sym same-c">&ne;</span><span>Road trip.m3u</span><span class="sp"></span><span class="note" style="margin:0">not in .listwright.json</span></div>
+       <div class="dl"><span class="sym same-c">&ne;</span><span>Dinner.m3u</span><span class="sp"></span><span class="note" style="margin:0">not in .listwright.json</span></div>
+       <div class="dl" style="color:var(--ink2)">Listwright did not write these, so it leaves them alone. If a new playlist has the same name as one of them, the build stops unless you force it.</div></div>
       <div class="card" style="padding:14px"><span class="label">Summary</span>
-       <div class="kv mono" style="margin-top:10px"><span>writes</span><span>5 files in MUSIC\</span><span>record</span><span>.mixdeck.json updated</span><span>style</span><span>.m3u8, no BOM, / , relative, CRLF</span><span>music files</span><span>never modified</span></div></div>
+       <div class="kv mono" style="margin-top:10px"><span>writes</span><span>5 files in MUSIC\</span><span>record</span><span>.listwright.json updated</span><span>style</span><span>.m3u8, no BOM, / , relative, CRLF</span><span>music files</span><span>never modified</span></div></div>
      </div>
     </div>
     <div class="foot2"><span class="led"></span><span>Nothing has been written yet.</span><span class="sp"></span><button class="btn" type="button">Cancel</button><button class="btn led" type="button">Write 5 playlists</button></div>
@@ -343,10 +343,10 @@ input[type=checkbox]{accent-color:var(--led);width:16px;height:16px}
   </div>
  </div></div></section>
  <section class="shot"><span class="label">6 &middot; From your taste &middot; build playlists from music already on the player</span><div class="scroll"><div class="win">
-  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>MIXDECK</b><span class="sp"></span><span class="label">microSD card</span></div>
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>LISTWRIGHT</b><span class="sp"></span><span class="label">microSD card</span></div>
   <div class="body">
    <aside class="side">
-    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Mixdeck</div>
+    <div class="brand"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="28" height="18" rx="3"/><circle cx="9" cy="9" r="3.2"/><circle cx="21" cy="9" r="3.2"/><path d="M8 16h14"/></svg>Listwright</div>
     <div class="nav">Device</div><div class="nav">Library <span class="n">11,794</span></div><div class="nav">Smart playlists <span class="n">4</span></div><div class="nav">Manual playlists <span class="n">3</span></div><div class="nav">Sync</div><div class="nav on">From your taste</div><div class="nav">Format probe</div>
     <div class="foot"><span class="dev-sm"></span><span class="dn"></span></div>
    </aside>
@@ -395,15 +395,42 @@ input[type=checkbox]{accent-color:var(--led);width:16px;height:16px}
 </div>
 <script>
 (function(){
- var COL={grey:'#8c9399',black:'#26292c',blue:'#3b6ea5',red:'#b5413b',green:'#7f9a84'};
- function svg(m,c){var f=COL[c]||COL.grey;
-  if(m==='none')return '<svg viewBox="0 0 60 120" role="img" aria-label="No player connected"><rect x="8" y="2" width="44" height="116" rx="7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" opacity=".6"/><rect x="13" y="10" width="34" height="46" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".4"/></svg>';
-  var zx=m==='zx',h=zx?132:120,sh=zx?40:46;
-  var s='<svg viewBox="0 0 60 '+h+'" role="img" aria-label="Player illustration"><rect x="8" y="2" width="44" height="'+(h-4)+'" rx="'+(zx?5:7)+'" fill="'+f+'"/><rect x="8.5" y="2.5" width="43" height="'+(h-5)+'" rx="'+(zx?5:7)+'" fill="none" stroke="#fff" stroke-opacity=".25"/>'
-  +'<rect x="13" y="10" width="34" height="'+sh+'" rx="3" fill="#10171a"/><rect x="17" y="16" width="26" height="3" rx="1.5" fill="#5fd0a0"/><rect x="17" y="23" width="18" height="2" rx="1" fill="#8d9ba0"/><rect x="17" y="28" width="22" height="2" rx="1" fill="#8d9ba0"/><rect x="17" y="'+(sh-2)+'" width="26" height="2" rx="1" fill="#2c373b"/><rect x="17" y="'+(sh-2)+'" width="11" height="2" rx="1" fill="#5fd0a0"/>'
-  +'<rect x="52" y="'+(zx?30:28)+'" width="2.5" height="9" rx="1" fill="'+f+'"/><rect x="52" y="'+(zx?43:42)+'" width="2.5" height="6" rx="1" fill="'+f+'"/><rect x="52" y="'+(zx?52:51)+'" width="2.5" height="6" rx="1" fill="'+f+'"/><rect x="5.5" y="30" width="2.5" height="12" rx="1" fill="'+f+'"/>';
-  if(zx)s+='<circle cx="30" cy="'+(sh+30)+'" r="9" fill="none" stroke="#fff" stroke-opacity=".4"/><circle cx="30" cy="'+(sh+30)+'" r="3" fill="#fff" fill-opacity=".4"/><rect x="15" y="'+(h-18)+'" width="30" height="4" rx="2" fill="#000" fill-opacity=".25"/>';
-  else s+='<rect x="24" y="'+(h-12)+'" width="12" height="4" rx="2" fill="#000" fill-opacity=".25"/>';
+ var COL={black:'#3d444b',blue:'#4a5f7a',red:'#9a4a52',green:'#6f8574',white:'#e8eaea'};
+ function svg(m,c){
+  if(m==='none')return '<svg viewBox="0 0 100 178" role="img" aria-label="No player connected"><rect x="4" y="2" width="88" height="174" rx="9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity=".6"/><rect x="9" y="14" width="78" height="148" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".4"/></svg>';
+  var zx=m==='zx',T='font-family="Sora,system-ui,sans-serif"';
+  var f=zx?(c==='black'?'#2a2d30':'#b8bdc1'):(COL[c]||COL.black);
+  var hl='<stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/>';
+  var H=zx?200:178;
+  var s='<svg viewBox="0 0 100 '+H+'" role="img" aria-label="Player illustration"><defs><linearGradient id="g'+m+'" x1="0" y1="0" x2="1" y2="0">'+hl+'</linearGradient></defs>';
+  var bump=zx?[[30,10],[44,10],[70,6]]:[[28,10],[42,10],[62,6],[98,12],[124,5]];
+  bump.forEach(function(b){s+='<rect x="91" y="'+b[0]+'" width="4" height="'+b[1]+'" rx="1.5" fill="'+f+'"/><rect x="91" y="'+b[0]+'" width="4" height="'+b[1]+'" rx="1.5" fill="#000" fill-opacity=".25"/>'});
+  s+='<rect x="4" y="2" width="88" height="'+(H-4)+'" rx="'+(zx?7:9)+'" fill="'+f+'"/><rect x="4" y="2" width="88" height="'+(H-4)+'" rx="'+(zx?7:9)+'" fill="url(#g'+m+')"/>';
+  var gh=zx?96:148;
+  s+='<rect x="8" y="14" width="80" height="'+gh+'" rx="3" fill="#07090a"/><rect x="11" y="17" width="74" height="'+(gh-6)+'" rx="1.5" fill="#101417"/>';
+  var w='#e6ebec',d='#8d9ba0';
+  if(!zx){
+   s+='<path d="M15 24l4 2.5-4 2.5z" fill="'+w+'"/><text x="44" y="28" font-size="3.4" fill="'+d+'" '+T+'>042</text><rect x="68" y="23.5" width="12" height="5" rx="1" fill="none" stroke="'+d+'" stroke-width=".6"/><rect x="69" y="24.5" width="9" height="3" fill="#5fd0a0"/>'
+   +'<rect x="18" y="33" width="60" height="60" fill="#1d2a2f"/><circle cx="48" cy="63" r="26" fill="none" stroke="#5fd0a0" stroke-width="1.2" opacity=".8"/><circle cx="48" cy="63" r="19" fill="none" stroke="#8d9ba0" stroke-width="1"/><circle cx="48" cy="63" r="12" fill="none" stroke="#e6ebec" stroke-width="1.6" opacity=".7"/><circle cx="48" cy="63" r="4" fill="#5fd0a0"/><path d="M18 93L78 33" stroke="#fff" stroke-opacity=".06" stroke-width="12"/>'
+   +'<text x="15" y="100" font-size="3.2" fill="'+w+'" '+T+'>00:23</text><text x="40" y="100" font-size="3.2" fill="'+d+'" '+T+'>56/307</text><text x="68" y="100" font-size="3.2" fill="'+w+'" '+T+'>04:32</text>'
+   +'<rect x="15" y="103" width="66" height="1" fill="#3a464b"/><rect x="15" y="103" width="16" height="1" fill="'+w+'"/><circle cx="31" cy="103.5" r="1.4" fill="'+w+'"/>'
+   +'<text x="48" y="113" font-size="5.2" text-anchor="middle" fill="'+w+'" '+T+'>Teardrop</text><text x="48" y="119.5" font-size="3.8" text-anchor="middle" fill="'+d+'" '+T+'>Massive Attack</text><text x="48" y="125" font-size="3.8" text-anchor="middle" fill="'+d+'" '+T+'>Mezzanine</text>'
+   +'<rect x="15" y="108.5" width="5" height="4.5" rx=".8" fill="none" stroke="'+d+'" stroke-width=".6"/><rect x="76" y="108.5" width="5" height="4.5" rx=".8" fill="none" stroke="#c8a24a" stroke-width=".6"/>'
+   +'<circle cx="29" cy="138" r="6.5" fill="none" stroke="'+w+'" stroke-width=".9"/><circle cx="48" cy="138" r="8.5" fill="none" stroke="'+w+'" stroke-width=".9"/><circle cx="67" cy="138" r="6.5" fill="none" stroke="'+w+'" stroke-width=".9"/>'
+   +'<rect x="46" y="134" width="1.8" height="8" fill="'+w+'"/><rect x="49.4" y="134" width="1.8" height="8" fill="'+w+'"/><path d="M31 134.5v7M31 138l4-3v6zM27 138l4-3v6z" fill="'+w+'" stroke="'+w+'" stroke-width=".5"/><path d="M65 134.5v7M65 138l-4-3v6zM69 138l-4-3v6z" fill="'+w+'" stroke="'+w+'" stroke-width=".5"/>'
+   +'<path d="M17 138h4M17 138l1.5-1.5" stroke="'+d+'" stroke-width=".7" fill="none"/><path d="M75 138h4" stroke="'+d+'" stroke-width=".7"/>'
+   +'<g fill="none" stroke="'+d+'" stroke-width=".8"><path d="M20 152h6M20 152l2-2M20 152l2 2"/><rect x="36" y="149.5" width="8" height="6" rx=".8"/><rect x="52" y="149.5" width="8" height="6" rx=".8"/><path d="M50 152h-3"/><rect x="71" y="150" width="8" height="5.5" rx="1"/><path d="M73 150v-1.5h4V150"/></g>';
+  } else {
+   s+='<path d="M15 24l4 2.5-4 2.5z" fill="'+w+'"/><text x="44" y="28" font-size="3.4" fill="'+d+'" '+T+'>042</text><rect x="68" y="23.5" width="12" height="5" rx="1" fill="none" stroke="'+d+'" stroke-width=".6"/><rect x="69" y="24.5" width="9" height="3" fill="#5fd0a0"/>'
+   +'<rect x="14" y="32" width="28" height="28" fill="#1d2a2f"/><circle cx="28" cy="46" r="11" fill="none" stroke="#5fd0a0" stroke-width="1"/><circle cx="28" cy="46" r="6" fill="none" stroke="#e6ebec" stroke-width="1.2" opacity=".7"/><circle cx="28" cy="46" r="2" fill="#5fd0a0"/>'
+   +'<text x="47" y="40" font-size="4.6" fill="'+w+'" '+T+'>Teardrop</text><text x="47" y="46" font-size="3.4" fill="'+d+'" '+T+'>Massive Attack</text><text x="47" y="51.5" font-size="3.4" fill="'+d+'" '+T+'>Mezzanine</text>'
+   +'<text x="14" y="68" font-size="3" fill="'+w+'" '+T+'>00:23</text><text x="68" y="68" font-size="3" fill="'+w+'" '+T+'>04:32</text><rect x="14" y="71" width="68" height="1" fill="#3a464b"/><rect x="14" y="71" width="16" height="1" fill="'+w+'"/><circle cx="30" cy="71.5" r="1.3" fill="'+w+'"/>'
+   +'<circle cx="30" cy="85" r="5" fill="none" stroke="'+w+'" stroke-width=".8"/><circle cx="48" cy="85" r="6.5" fill="none" stroke="'+w+'" stroke-width=".8"/><circle cx="66" cy="85" r="5" fill="none" stroke="'+w+'" stroke-width=".8"/><rect x="46" y="82" width="1.6" height="6" fill="'+w+'"/><rect x="49" y="82" width="1.6" height="6" fill="'+w+'"/>'
+   +'<g fill="none" stroke="'+d+'" stroke-width=".7"><rect x="18" y="97" width="7" height="5" rx=".8"/><rect x="44" y="97" width="7" height="5" rx=".8"/><rect x="70" y="97" width="7" height="5" rx=".8"/></g>';
+   var bf=c==='black'?'#3a3f43':'#2a2d30';
+   [30,48,66].forEach(function(x){s+='<circle cx="'+x+'" cy="128" r="7" fill="'+bf+'"/><circle cx="'+x+'" cy="128" r="7" fill="none" stroke="#fff" stroke-opacity=".25"/>'});
+   [150,168].forEach(function(y){[16,40,64].forEach(function(x){s+='<rect x="'+x+'" y="'+y+'" width="22" height="9" rx="4.5" fill="'+bf+'"/>'})});
+  }
   return s+'</svg>'}
  function dev(){var m=document.getElementById('dm').value,c=document.getElementById('dc').value;
   var name=m==='a55'?'NW-A55 \u00b7 16 GB':m==='zx'?'NW-ZX300 \u00b7 64 GB':'No player connected';
