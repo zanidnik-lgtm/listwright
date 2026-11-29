@@ -12,8 +12,8 @@ import (
 	"strings"
 )
 
-// ManifestName is the file at the drive root listing what Mixdeck wrote.
-const ManifestName = ".mixdeck.json"
+// ManifestName is the file at the drive root listing what Listwright wrote.
+const ManifestName = ".listwright.json"
 
 // Drive is the player's storage, mounted at Root.
 type Drive struct {
@@ -45,15 +45,15 @@ func Open(root string) (*Drive, error) {
 	return d, nil
 }
 
-// Owns reports whether Mixdeck wrote rel.
+// Owns reports whether Listwright wrote rel.
 func (d *Drive) Owns(rel string) bool { _, ok := d.owned[key(rel)]; return ok }
 
 // Write puts data at rel (relative to the root, forward slashes). An existing
-// file that Mixdeck did not write is left alone unless force is set.
+// file that Listwright did not write is left alone unless force is set.
 func (d *Drive) Write(rel string, data []byte, force bool) error {
 	full := filepath.Join(d.Root, filepath.FromSlash(rel))
 	if _, err := os.Stat(full); err == nil && !d.Owns(rel) && !force {
-		return fmt.Errorf("%s already exists and was not written by mixdeck (use --force to replace it)", rel)
+		return fmt.Errorf("%s already exists and was not written by listwright (use --force to replace it)", rel)
 	}
 	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 		return err
@@ -65,7 +65,7 @@ func (d *Drive) Write(rel string, data []byte, force bool) error {
 	return d.save()
 }
 
-// Clean deletes every file Mixdeck wrote and empties the manifest. It returns
+// Clean deletes every file Listwright wrote and empties the manifest. It returns
 // the paths it removed.
 func (d *Drive) Clean() ([]string, error) {
 	var removed []string

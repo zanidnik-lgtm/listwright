@@ -2,7 +2,7 @@
 //
 // Exactly which spelling the A50-series firmware accepts (slashes, relative
 // vs root paths, BOM, .m3u vs .m3u8, folder) is not yet verified on a device.
-// Style captures every one of those choices so that `mixdeck probe` can write
+// Style captures every one of those choices so that `listwright probe` can write
 // one playlist per variant and the device can tell us which ones work.
 package m3u
 
@@ -13,7 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/zanidnik-lgtm/mixdeck/internal/library"
+	"github.com/zanidnik-lgtm/listwright/internal/library"
 )
 
 // Style is how a playlist file is spelled.

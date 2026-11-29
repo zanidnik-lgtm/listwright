@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zanidnik-lgtm/mixdeck/internal/library"
-	"github.com/zanidnik-lgtm/mixdeck/internal/m3u"
+	"github.com/zanidnik-lgtm/listwright/internal/library"
+	"github.com/zanidnik-lgtm/listwright/internal/m3u"
 )
 
 // Cond is one condition, e.g. {"field":"genre","op":"is","value":"Jazz"}.

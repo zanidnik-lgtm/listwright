@@ -1,8 +1,12 @@
 # Build output
-/mixdeck
-/mixdeck.exe
+/listwright
+/listwright.exe
 /dist/
 
 # Local test drives and scans
 /testdrive/
 *.library.json
+
+# Local code-map caches
+.base-ast/
+.base-ast-cache/

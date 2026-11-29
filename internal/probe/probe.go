@@ -8,8 +8,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/zanidnik-lgtm/mixdeck/internal/library"
-	"github.com/zanidnik-lgtm/mixdeck/internal/m3u"
+	"github.com/zanidnik-lgtm/listwright/internal/library"
+	"github.com/zanidnik-lgtm/listwright/internal/m3u"
 )
 
 // Variant is one test playlist: a style and the folder it is written into.
@@ -72,12 +72,12 @@ func Pick(tracks []library.Track, n int) []library.Track {
 }
 
 // FileName is the playlist's file name for a variant.
-func FileName(v Variant) string { return fmt.Sprintf("MIXDECK PROBE %s%s", v.ID, v.Style.Ext) }
+func FileName(v Variant) string { return fmt.Sprintf("LISTWRIGHT PROBE %s%s", v.ID, v.Style.Ext) }
 
 // Key is the text of the answer sheet written next to the probes.
 func Key(vs []Variant, picked []library.Track) string {
 	var b strings.Builder
-	b.WriteString("Mixdeck probe - which playlist spellings does this player accept?\r\n\r\n")
+	b.WriteString("Listwright probe - which playlist spellings does this player accept?\r\n\r\n")
 	b.WriteString("Eject the player, let it rebuild its database, open Playlists, and note for\r\n")
 	b.WriteString("each probe whether it appears and how many of its tracks play.\r\n\r\n")
 	for _, v := range vs {
@@ -91,7 +91,7 @@ func Key(vs []Variant, picked []library.Track) string {
 	for _, t := range picked {
 		fmt.Fprintf(&b, "  %s\r\n", t.Path)
 	}
-	b.WriteString("\r\nRemove the probes afterwards with: mixdeck clean <drive>\r\n")
+	b.WriteString("\r\nRemove the probes afterwards with: listwright clean <drive>\r\n")
 	return b.String()
 }
 

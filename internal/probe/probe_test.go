@@ -3,7 +3,7 @@ package probe
 import (
 	"testing"
 
-	"github.com/zanidnik-lgtm/mixdeck/internal/library"
+	"github.com/zanidnik-lgtm/listwright/internal/library"
 )
 
 func TestPickPrefersHardCases(t *testing.T) {

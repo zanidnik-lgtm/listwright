@@ -1,4 +1,4 @@
-// Command mixdeck makes and manages playlists for Sony NW-A50-series players
+// Command listwright makes and manages playlists for Sony NW-A50-series players
 // connected over USB as a drive.
 package main
 
@@ -12,24 +12,24 @@ import (
 	"sort"
 	"time"
 
-	"github.com/zanidnik-lgtm/mixdeck/internal/drive"
-	"github.com/zanidnik-lgtm/mixdeck/internal/library"
-	"github.com/zanidnik-lgtm/mixdeck/internal/m3u"
-	"github.com/zanidnik-lgtm/mixdeck/internal/probe"
-	"github.com/zanidnik-lgtm/mixdeck/internal/rules"
+	"github.com/zanidnik-lgtm/listwright/internal/drive"
+	"github.com/zanidnik-lgtm/listwright/internal/library"
+	"github.com/zanidnik-lgtm/listwright/internal/m3u"
+	"github.com/zanidnik-lgtm/listwright/internal/probe"
+	"github.com/zanidnik-lgtm/listwright/internal/rules"
 )
 
 // maxTracks is the player's limit per playlist (Sony NW-A50 help guide).
 const maxTracks = 999
 
-const usage = `mixdeck - playlists for Sony NW-A50-series players
+const usage = `listwright - playlists for Sony NW-A50-series players
 
 usage:
-  mixdeck scan  <drive> [--json out.json]     list what is on the player
-  mixdeck probe <drive> [--dry-run]           write test playlists to find the format the player accepts
-  mixdeck build <drive> <rules.json> [--dry-run] [--force]
+  listwright scan  <drive> [--json out.json]     list what is on the player
+  listwright probe <drive> [--dry-run]           write test playlists to find the format the player accepts
+  listwright build <drive> <rules.json> [--dry-run] [--force]
                                               write smart playlists from a rules file
-  mixdeck clean <drive> [--dry-run]           remove every file mixdeck wrote
+  listwright clean <drive> [--dry-run]           remove every file listwright wrote
 
 <drive> is the player's internal memory or its microSD card as mounted on the
 computer, e.g. E:\ on Windows or /Volumes/WALKMAN on macOS. Run once per
@@ -44,7 +44,7 @@ func main() {
 	cmd, root := os.Args[1], os.Args[2]
 	fs := flag.NewFlagSet(cmd, flag.ExitOnError)
 	dry := fs.Bool("dry-run", false, "show what would be written, write nothing")
-	force := fs.Bool("force", false, "replace playlists mixdeck did not write")
+	force := fs.Bool("force", false, "replace playlists listwright did not write")
 	jsonOut := fs.String("json", "", "write the scanned library to this file")
 
 	// Allow flags before and after positional arguments.
@@ -87,7 +87,7 @@ func main() {
 }
 
 func fail(err error) {
-	fmt.Fprintln(os.Stderr, "mixdeck:", err)
+	fmt.Fprintln(os.Stderr, "listwright:", err)
 	os.Exit(1)
 }
 
@@ -188,7 +188,7 @@ func runProbe(root string, dry bool) error {
 			return err
 		}
 	}
-	return put(d, "MIXDECK PROBE KEY.txt", []byte(probe.Key(vs, picked)), dry, false)
+	return put(d, "LISTWRIGHT PROBE KEY.txt", []byte(probe.Key(vs, picked)), dry, false)
 }
 
 func build(root, rulesPath string, dry, force bool) error {

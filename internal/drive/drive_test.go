@@ -14,7 +14,7 @@ func TestWriteRefusesForeignFilesAndCleanRemovesOnlyOwn(t *testing.T) {
 
 	d, _ := Open(root)
 	if err := d.Write("MUSIC/Mine.m3u", []byte("y"), false); err == nil {
-		t.Fatal("overwrote a playlist mixdeck did not write")
+		t.Fatal("overwrote a playlist listwright did not write")
 	}
 	if err := d.Write("MUSIC/Jazz.m3u8", []byte("a"), false); err != nil {
 		t.Fatal(err)

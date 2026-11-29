@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zanidnik-lgtm/mixdeck/internal/library"
+	"github.com/zanidnik-lgtm/listwright/internal/library"
 )
 
 func TestTrackPath(t *testing.T) {

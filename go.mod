@@ -1,4 +1,4 @@
-module github.com/zanidnik-lgtm/mixdeck
+module github.com/zanidnik-lgtm/listwright
 
 go 1.27.3
 

@@ -1,9 +1,9 @@
-# Mixdeck
+# Listwright
 
 Smart and manual playlists for the **Sony NW-A50 series** (NW-A55, NW-A56,
 NW-A57), made on your computer. The player can add tracks to a playlist one at
 a time, but it has no rule-based playlists ("all jazz from the 60s",
-"recently added", "hi-res only"). Mixdeck adds them.
+"recently added", "hi-res only"). Listwright adds them.
 
 It works on the player's storage as a plain USB drive. It never touches the
 player's firmware or database, and it never overwrites a playlist it did not
@@ -31,17 +31,17 @@ It doesn't say whether the player wants these:
 - `/` or `\` between folders
 - paths relative to the playlist or to the drive root
 
-`mixdeck probe` answers that on your own player. If you own an A50-series
+`listwright probe` answers that on your own player. If you own an A50-series
 player, please run it and report what you see. That is the most useful thing
 you can contribute right now.
 
 ## Use
 
 ```
-mixdeck scan  E:\                 # what is on the player
-mixdeck probe E:\                 # write 10 test playlists + an answer sheet
-mixdeck build E:\ rules.json      # write smart playlists from rules
-mixdeck clean E:\                 # remove everything mixdeck wrote
+listwright scan  E:\                 # what is on the player
+listwright probe E:\                 # write 10 test playlists + an answer sheet
+listwright build E:\ rules.json      # write smart playlists from rules
+listwright clean E:\                 # remove everything listwright wrote
 ```
 
 Add `--dry-run` to any command to see what it would do without writing anything.
@@ -53,12 +53,12 @@ because the player keeps their playlists separate.
 
 1. Copy a few albums to the player, including at least one with an accented
    name (Björk, Sigur Rós) and one in a deep folder.
-2. Run `mixdeck probe <drive>`. This writes `MIXDECK PROBE 01` … `10`, each in a
-   different spelling, and `MIXDECK PROBE KEY.txt`, which says which is which.
+2. Run `listwright probe <drive>`. This writes `LISTWRIGHT PROBE 01` … `10`, each in a
+   different spelling, and `LISTWRIGHT PROBE KEY.txt`, which says which is which.
 3. Eject the player and let it rebuild its database.
 4. Open **Playlists** on the player. For each probe, note whether it appears
    and how many of its tracks play.
-5. Run `mixdeck clean <drive>` to remove the probes.
+5. Run `listwright clean <drive>` to remove the probes.
 
 ### Rules files
 
@@ -87,7 +87,7 @@ the rules file:
 
 ### Safety
 
-Mixdeck records every file it writes in `.mixdeck.json` at the root of the
+Listwright records every file it writes in `.listwright.json` at the root of the
 drive.
 
 - `build` refuses to replace a playlist that isn't listed there, unless you pass
@@ -99,8 +99,8 @@ drive.
 Needs Go 1.22 or later.
 
 ```
-go build -o mixdeck.exe ./cmd/mixdeck   # Windows
-go build -o mixdeck ./cmd/mixdeck       # macOS / Linux
+go build -o listwright.exe ./cmd/listwright   # Windows
+go build -o listwright ./cmd/listwright       # macOS / Linux
 go test ./...
 ```
 
