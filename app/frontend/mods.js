@@ -47,6 +47,6 @@ async function viewMods(main, live) {
     h('div', null, modLink(f.link, f.linkLabel)),
     h('div', { class: 'note', style: 'margin:0' }, f.linkNote));
   content.replaceChildren(h('div', { class: 'col', style: 'gap:18px;max-width:860px' },
-    h('div', { class: 'warnbox', role: 'note', id: 'mods-note' }, h('span', { class: 'led warn', style: 'margin-top:6px' }), h('div', null, h('b', null, 'Listwright never downloads, ships or runs any installer, UPG or flasher.'), h('div', { style: 'color:var(--ink2)' }, 'It only detects, describes, links and backs up. ' + v.note.replace(/^Listwright never downloads, ships or runs any installer, UPG or flasher\. /, '')))),
+    h('div', { class: 'warnbox', role: 'note', id: 'mods-note' }, h('span', { class: 'led warn', style: 'margin-top:6px' }), h('div', null, h('b', null, 'Listwright never downloads, ships or runs any installer, UPG or flasher.'), h('div', { style: 'color:var(--ink2)' }, 'It only detects, describes, links and backs up. ' + v.note.replace(/^Listwright never downloads, ships or runs any installer, UPG or flasher\. It only detects, describes, links and backs up\. /, '')))),
     v.mods.map(card), fw));
 }
