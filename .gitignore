@@ -1,0 +1,8 @@
+# Build output
+/mixdeck
+/mixdeck.exe
+/dist/
+
+# Local test drives and scans
+/testdrive/
+*.library.json

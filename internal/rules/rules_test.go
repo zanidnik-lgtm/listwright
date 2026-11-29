@@ -1,0 +1,81 @@
+package rules
+
+import (
+	"testing"
+	"time"
+
+	"github.com/zanidnik-lgtm/mixdeck/internal/library"
+)
+
+var now = time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+
+var lib = []library.Track{
+	{Path: "MUSIC/m/kind of blue/2.flac", Artist: "Miles Davis", Album: "Kind of Blue", Genre: "Jazz", Year: 1959, TrackNo: 2, Added: now.AddDate(0, 0, -100)},
+	{Path: "MUSIC/m/kind of blue/1.flac", Artist: "Miles Davis", Album: "Kind of Blue", Genre: "Jazz", Year: 1959, TrackNo: 1, Added: now.AddDate(0, 0, -100)},
+	{Path: "MUSIC/r/ok computer/1.mp3", Artist: "Radiohead", Album: "OK Computer", Genre: "Alternative", Year: 1997, TrackNo: 1, Added: now.AddDate(0, 0, -3), Format: "mp3"},
+	{Path: "MUSIC/b/blue train/1.dsf", Artist: "John Coltrane", Album: "Blue Train", Genre: "jazz", Year: 1957, TrackNo: 1, Added: now.AddDate(0, 0, -10), Format: "dsf"},
+	{Path: "MUSIC/untagged.mp3", Title: "untagged"},
+}
+
+func paths(ts []library.Track) []string {
+	var out []string
+	for _, t := range ts {
+		out = append(out, t.Path)
+	}
+	return out
+}
+
+func TestApply(t *testing.T) {
+	cases := []struct {
+		name string
+		r    Rule
+		want []string
+	}{
+		{"genre is, case-insensitive, sorted by album artist/album/track",
+			Rule{Conds: []Cond{{"genre", "is", "JAZZ"}}},
+			[]string{"MUSIC/b/blue train/1.dsf", "MUSIC/m/kind of blue/1.flac", "MUSIC/m/kind of blue/2.flac"}},
+		{"decade with gte+lte; untagged year never matches",
+			Rule{Conds: []Cond{{"year", "gte", "1950"}, {"year", "lte", "1959"}}, Sort: "year"},
+			[]string{"MUSIC/b/blue train/1.dsf", "MUSIC/m/kind of blue/1.flac", "MUSIC/m/kind of blue/2.flac"}},
+		{"recently added, newest first",
+			Rule{Conds: []Cond{{"added", "within_days", "30"}}, Sort: "added"},
+			[]string{"MUSIC/r/ok computer/1.mp3", "MUSIC/b/blue train/1.dsf"}},
+		{"any",
+			Rule{Match: "any", Conds: []Cond{{"format", "is", "dsf"}, {"artist", "contains", "radio"}}},
+			[]string{"MUSIC/b/blue train/1.dsf", "MUSIC/r/ok computer/1.mp3"}},
+		{"limit", Rule{Conds: []Cond{{"genre", "is", "jazz"}}, Limit: 1},
+			[]string{"MUSIC/b/blue train/1.dsf"}},
+	}
+	for _, c := range cases {
+		got := paths(c.r.Apply(lib, now))
+		if len(got) != len(c.want) {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+			continue
+		}
+		for i := range got {
+			if got[i] != c.want[i] {
+				t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+				break
+			}
+		}
+	}
+}
+
+func TestValidate(t *testing.T) {
+	bad := []Rule{
+		{},
+		{Name: "x", Conds: []Cond{{"mood", "is", "happy"}}},
+		{Name: "x", Conds: []Cond{{"genre", "gte", "a"}}},
+		{Name: "x", Conds: []Cond{{"year", "is", "nineties"}}},
+		{Name: "x", Sort: "rating"},
+		{Name: "x", Match: "some"},
+	}
+	for _, r := range bad {
+		if r.Validate() == nil {
+			t.Errorf("%+v should not validate", r)
+		}
+	}
+	if err := (Rule{Name: "ok", Conds: []Cond{{"added", "within_days", "7"}}}).Validate(); err != nil {
+		t.Error(err)
+	}
+}
