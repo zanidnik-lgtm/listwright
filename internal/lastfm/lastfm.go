@@ -297,3 +297,30 @@ func (c *Client) fetch(ctx context.Context, method, artist string, limit int) ([
 	}
 	return body, nil
 }
+
+// CheckArtist is the well-known artist Check asks about.
+const CheckArtist = "Radiohead"
+
+// Check makes one real request (artist.getInfo for a well-known artist) to see
+// whether the key is accepted. It never reads or writes the cache, because a
+// cached answer would say nothing about the key. Errors are ErrNoKey, ErrBadKey,
+// ErrRate or ErrOffline, none of which contain the key.
+func (c *Client) Check(ctx context.Context) error {
+	if strings.TrimSpace(c.Key) == "" {
+		return ErrNoKey
+	}
+	fresh := &Client{Key: c.Key, BaseURL: c.BaseURL, HTTP: c.HTTP, MinInterval: c.MinInterval}
+	body, err := fresh.fetch(ctx, "artist.getinfo", CheckArtist, 0)
+	if err != nil {
+		return err
+	}
+	var r struct {
+		Artist struct {
+			Name string `json:"name"`
+		} `json:"artist"`
+	}
+	if json.Unmarshal(body, &r) != nil || r.Artist.Name == "" {
+		return errors.New("Last.fm answered, but not with what a working key gets: try again later")
+	}
+	return nil
+}

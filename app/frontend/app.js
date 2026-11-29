@@ -643,4 +643,5 @@ function applyTheme(mode) {
   });
   try { state.info = await call('Info'); document.getElementById('ver').textContent = 'v' + state.info.version; } catch (e) { /* shown by the first screen */ }
   showScreen('device');
+  try { const sv = await call('Settings'); state.settings = sv; if (!sv.onboarded) await openWizard(); } catch (e) { /* Settings shows its own error */ }
 })();

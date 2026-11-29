@@ -219,3 +219,33 @@ func TestTopTags(t *testing.T) {
 		t.Fatalf("%v %v", got, err)
 	}
 }
+
+func TestCheckAsksOnceAndSkipsTheCache(t *testing.T) {
+	f := &fake{h: func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{"artist":{"name":"Radiohead"}}`)) }}
+	c := client(t, f.server(t))
+	for i := 0; i < 2; i++ { // a second check must hit the network again: the cache says nothing about the key
+		if err := c.Check(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(f.query) != 2 || f.query[0]["method"] != "artist.getinfo" || f.query[0]["artist"] != CheckArtist {
+		t.Fatalf("queries: %v", f.query)
+	}
+	if ents, _ := os.ReadDir(c.CacheDir); len(ents) != 0 {
+		t.Fatalf("Check cached something: %v", ents)
+	}
+}
+
+func TestCheckErrors(t *testing.T) {
+	f := &fake{h: func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{"error":10,"message":"Invalid API key - SECRETKEY123"}`)) }}
+	if err := client(t, f.server(t)).Check(context.Background()); !errors.Is(err, ErrBadKey) || strings.Contains(err.Error(), "SECRETKEY123") {
+		t.Fatalf("bad key: %v", err)
+	}
+	if err := (&Client{}).Check(context.Background()); !errors.Is(err, ErrNoKey) {
+		t.Fatalf("no key: %v", err)
+	}
+	odd := &fake{h: func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{}`)) }}
+	if err := client(t, odd.server(t)).Check(context.Background()); err == nil {
+		t.Fatal("an empty answer passed as a working key")
+	}
+}

@@ -62,6 +62,20 @@ async function viewSettings(main, live) {
       h('small', null, 'Off by default. ' + PRIVACY_TEXT))),
     onlineNote);
 
+  const syncBox = (id, key, on, title, small) => h('label', { class: 'opt' },
+    h('input', { type: 'checkbox', id, checked: on, onchange: async e => {
+      const r = await save({ [key]: e.target.checked }, 'Sync defaults saved.');
+      if (!r) e.target.checked = !e.target.checked; else syncUI.seeded = false;
+    } }), h('span', null, h('b', null, title), h('small', null, small)));
+  const syncCard = h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px', id: 'sync-card' },
+    h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Sync defaults'),
+    syncBox('syncdef-rem', 'syncRemove', !!sv.syncRemove, 'Remove from the player what is no longer on the PC', 'Off is the safe choice. This is only the starting choice on the Sync music screen.'),
+    syncBox('syncdef-art', 'syncArt', sv.syncArt !== false, 'Copy album art', 'The starting choice on the Sync music screen.'));
+  const setupCard = h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px', id: 'setup-card' },
+    h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'First-run setup'),
+    h('div', { class: 'note', style: 'margin:0' }, 'The short guide that opens on first launch: your player, your music folders, and the online services.'),
+    h('div', null, h('button', { class: 'btn', type: 'button', id: 'setup-again', onclick: () => openWizard() }, 'Run setup again')));
+
   const libs = sv.libraryFolders || [];
   const pathIn = h('input', { type: 'text', id: 'libpath', placeholder: 'Or type a folder path, e.g. D:/Music', 'aria-label': 'Library folder path', style: 'width:300px' });
   const addLib = fn => async () => {
@@ -88,6 +102,8 @@ async function viewSettings(main, live) {
         h('div', { class: 'field' }, h('span', { class: 'label' }, 'Colour'), swatches,
           h('div', { class: 'note', style: 'margin:0' }, 'The ZX300-style drawing only comes in black and silver: any colour but black shows silver.'))),
       onlineCard,
+      syncCard,
+      setupCard,
       h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
         h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Last.fm'),
         h('div', { class: 'note', style: 'margin:0' }, 'Only the From your taste screen uses this, and only if you choose the Last.fm engine. Make a free key at last.fm/api and paste it here. Listwright ships none. The key is stored in your Listwright settings folder on this computer, and only artist names are ever sent to Last.fm.'),

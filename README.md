@@ -246,6 +246,26 @@ shared with it).
 Bundled fonts (Sora, Instrument Sans, IBM Plex Mono) are under the SIL OFL; see
 `app/frontend/fonts/NOTICE.txt`.
 
+### First run
+
+The first time the window opens (and whenever Settings has no `onboarded`
+flag, unless you already have library folders or a Last.fm key saved) a short
+setup wizard appears: welcome, your player, your music folders and sync
+defaults, online services, done. Every step can be skipped, and a skipped step
+changes nothing. *Skip setup* closes it for good. Run it again any time from
+**Settings > Run setup again**; Settings stays the place to change everything.
+
+All online services are off until you switch them on, and each card says exactly
+what it sends. Last.fm needs a free key of your own (Listwright ships none):
+
+1. Open <https://www.last.fm/api/account/create> (the wizard has a button) and
+   sign in to Last.fm.
+2. Application name: `Listwright`. Description: anything, for example
+   "playlists for my own music". Leave the callback URL and homepage empty.
+3. Copy the **API key** and paste it into the wizard or into Settings. The
+   shared secret is not needed: do not paste it.
+4. *Test key* makes one request to Last.fm, only when you press it.
+
 ## Roadmap
 
 1. Verify the format on a real A55 (probe) and make it the default.

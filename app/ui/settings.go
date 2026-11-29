@@ -1,6 +1,12 @@
 package ui
 
-import "github.com/zanidnik-lgtm/listwright/internal/config"
+import (
+	"context"
+	"strings"
+	"time"
+
+	"github.com/zanidnik-lgtm/listwright/internal/config"
+)
 
 // SettingsView is what the Settings screen shows. The Last.fm key is never
 // sent back to the page: only whether one is saved, and its last four characters.
@@ -14,10 +20,15 @@ type SettingsView struct {
 	LibraryFolders []LibFolder `json:"libraryFolders"`
 	// OnlineLookups is the switch for lyrics and cover art lookups.
 	OnlineLookups bool `json:"onlineLookups"`
+	// Onboarded is false until the first-run wizard is finished or skipped.
+	Onboarded bool `json:"onboarded"`
+	// SyncRemove and SyncArt are the starting choices on the Sync music screen.
+	SyncRemove bool `json:"syncRemove"`
+	SyncArt    bool `json:"syncArt"`
 }
 
 func settingsView(a *App, st config.Settings) SettingsView {
-	v := SettingsView{DeviceColor: st.DeviceColor, DeviceModel: st.DeviceModel, Colours: config.Colours, LastFMKeySet: st.LastFMKey != "", LibraryFolders: libFolders(st), OnlineLookups: st.OnlineLookups}
+	v := SettingsView{DeviceColor: st.DeviceColor, DeviceModel: st.DeviceModel, Colours: config.Colours, LastFMKeySet: st.LastFMKey != "", LibraryFolders: libFolders(st), OnlineLookups: st.OnlineLookups, Onboarded: st.Onboarded, SyncRemove: st.SyncRemove, SyncArt: st.SyncArt}
 	if n := len(st.LastFMKey); n > 4 {
 		v.LastFMKeyTail = st.LastFMKey[n-4:]
 	}
@@ -40,6 +51,9 @@ type SettingsIn struct {
 	LastFMKey      *string `json:"lastfmKey"`
 	ClearLastFMKey bool    `json:"clearLastfmKey"`
 	OnlineLookups  *bool   `json:"onlineLookups"` // nil keeps the saved choice
+	Onboarded      *bool   `json:"onboarded"`     // nil keeps the saved choice
+	SyncRemove     *bool   `json:"syncRemove"`    // nil keeps the saved choice
+	SyncArt        *bool   `json:"syncArt"`       // nil keeps the saved choice
 }
 
 // SaveSettings validates and saves the preferences.
@@ -59,9 +73,43 @@ func (a *App) SaveSettings(in SettingsIn) (SettingsView, error) {
 	if in.OnlineLookups != nil {
 		st.OnlineLookups = *in.OnlineLookups
 	}
+	if in.Onboarded != nil {
+		st.Onboarded = *in.Onboarded
+	}
+	if in.SyncRemove != nil {
+		st.SyncRemove = *in.SyncRemove
+	}
+	if in.SyncArt != nil {
+		st.SyncArt = *in.SyncArt
+	}
 	if err := a.cfg.SaveSettings(st); err != nil {
 		return SettingsView{}, err
 	}
 	st, _ = a.cfg.LoadSettings()
 	return settingsView(a, st), nil
+}
+
+// KeyTest is the answer to "Test key".
+type KeyTest struct {
+	OK      bool   `json:"ok"`
+	Message string `json:"message"`
+}
+
+// TestLastFMKey makes one real request to Last.fm with key (the one typed in
+// the page; when empty, the saved one) and says whether it is accepted. It is
+// only ever called by the Test key button.
+func (a *App) TestLastFMKey(key string) KeyTest {
+	c, err := a.lastfmClient()
+	if err != nil {
+		return KeyTest{Message: err.Error()}
+	}
+	if k := strings.TrimSpace(key); k != "" {
+		c.Key = k
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if err := c.Check(ctx); err != nil {
+		return KeyTest{Message: err.Error()}
+	}
+	return KeyTest{OK: true, Message: "Last.fm accepted this key."}
 }

@@ -67,3 +67,44 @@ func TestSetPlaylistsKeepsStyleAndDir(t *testing.T) {
 		t.Fatalf("after SetPlaylists: %+v, %v", f, err)
 	}
 }
+
+func TestOnboardedMigration(t *testing.T) {
+	cases := []struct {
+		name, json string
+		want       bool
+	}{
+		{"no field, library folder", `{"deviceColor":"black","deviceModel":"auto","libraryFolders":["D:/Music"]}`, true},
+		{"no field, key", `{"deviceColor":"black","deviceModel":"auto","lastfmKey":"abc123"}`, true},
+		{"no field, nothing set", `{"deviceColor":"blue","deviceModel":"auto"}`, false},
+		{"no field, only online switch", `{"deviceColor":"black","deviceModel":"auto","onlineLookups":true}`, false},
+		{"explicit false wins", `{"onboarded":false,"libraryFolders":["D:/Music"]}`, false},
+		{"explicit true", `{"onboarded":true}`, true},
+	}
+	for _, c := range cases {
+		s := Store{Dir: t.TempDir()}
+		if err := os.WriteFile(s.SettingsPath(), []byte(c.json), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		st, err := s.LoadSettings()
+		if err != nil || st.Onboarded != c.want {
+			t.Errorf("%s: onboarded=%v err=%v, want %v", c.name, st.Onboarded, err, c.want)
+		}
+		if !st.SyncArt || st.SyncRemove {
+			t.Errorf("%s: sync defaults = art %v remove %v, want art on, remove off", c.name, st.SyncArt, st.SyncRemove)
+		}
+	}
+	// No file at all: the wizard runs.
+	if st, err := (Store{Dir: t.TempDir()}).LoadSettings(); err != nil || st.Onboarded {
+		t.Errorf("missing file: %+v %v", st, err)
+	}
+	// Once saved, the answer sticks.
+	s := Store{Dir: t.TempDir()}
+	st, _ := s.LoadSettings()
+	st.Onboarded = true
+	if err := s.SaveSettings(st); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.LoadSettings(); !got.Onboarded {
+		t.Error("onboarded did not persist")
+	}
+}

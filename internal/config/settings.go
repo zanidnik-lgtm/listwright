@@ -26,13 +26,22 @@ type Settings struct {
 	// Art Archive. Off until the person turns it on: nothing leaves the
 	// computer before that.
 	OnlineLookups bool `json:"onlineLookups,omitempty"`
+
+	// Onboarded is true once the first-run wizard has been finished or skipped.
+	// A settings file written before the field existed counts as onboarded when
+	// it already has library folders or a Last.fm key (see LoadSettings).
+	Onboarded bool `json:"onboarded"`
+	// SyncRemove and SyncArt are the starting choices on the Sync music screen:
+	// remove from the player what is gone from the PC (off), copy cover art (on).
+	SyncRemove bool `json:"syncRemove"`
+	SyncArt    bool `json:"syncArt"`
 }
 
 // Colours the device drawing offers (Sony's names are not used).
 var Colours = []string{"black", "blue", "red", "green", "white"}
 
 // DefaultSettings are used until something is saved.
-func DefaultSettings() Settings { return Settings{DeviceColor: "black", DeviceModel: "auto"} }
+func DefaultSettings() Settings { return Settings{DeviceColor: "black", DeviceModel: "auto", SyncArt: true} }
 
 // SettingsPath is where settings.json lives.
 func (s Store) SettingsPath() string { return filepath.Join(s.Dir, "settings.json") }
@@ -100,6 +109,12 @@ func (s Store) LoadSettings() (Settings, error) {
 	}
 	if err := st.Validate(); err != nil {
 		return DefaultSettings(), fmt.Errorf("settings.json: %w", err)
+	}
+	var seen map[string]json.RawMessage
+	if json.Unmarshal(data, &seen) == nil {
+		if _, ok := seen["onboarded"]; !ok { // saved by an older version: only a used app skips the wizard
+			st.Onboarded = len(st.LibraryFolders) > 0 || st.LastFMKey != ""
+		}
 	}
 	return st, nil
 }

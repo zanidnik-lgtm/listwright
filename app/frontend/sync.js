@@ -4,7 +4,7 @@
 // file draws the review, asks for confirmation, and shows progress. Nothing is
 // copied until "Copy" is pressed, and nothing is removed unless the option is on.
 
-const syncUI = { opts: { art: true, remove: false, lyrics: false, cover: false }, exclude: new Set(), root: '', plan: null, status: null, onStatus: null, hooked: false };
+const syncUI = { seeded: false, opts: { art: true, remove: false, lyrics: false, cover: false }, exclude: new Set(), root: '', plan: null, status: null, onStatus: null, hooked: false };
 
 function syncSize(n) {
   n = Number(n || 0);
@@ -26,6 +26,12 @@ function syncHook() {
 
 async function viewSync(main, live) {
   syncHook();
+  // The starting choices come from Settings (and the setup wizard) until the person changes them here.
+  if (!syncUI.seeded && state.settings) {
+    syncUI.opts.art = state.settings.syncArt !== false;
+    syncUI.opts.remove = !!state.settings.syncRemove;
+    syncUI.seeded = true;
+  }
   const c = current();
   const { content } = frame(main, c ? 'Sync music to ' + storageName(c) : 'Sync music',
     storagePicker(() => { syncUI.plan = null; syncUI.exclude = new Set(); showScreen('sync'); }));
