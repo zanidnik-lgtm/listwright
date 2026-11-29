@@ -39,7 +39,7 @@ type SyncStatus struct {
 	Progress musicsync.Progress `json:"progress"`
 	Result   *musicsync.Result  `json:"result,omitempty"`
 	Error    string             `json:"error,omitempty"`
-	// Lyrics are fetched after the copy when the person asked for it.
+	// Lyrics and cover art are fetched after the copy when the person asked for it.
 	Extras       extras.Progress `json:"extras"`
 	ExtrasResult *extras.Result  `json:"extrasResult,omitempty"`
 }
@@ -198,7 +198,7 @@ func (a *App) SyncStart(id string) error { return a.SyncStartWith(id, ExtrasRun{
 // SyncStartWith is SyncStart plus the optional step after the copy: fetch
 // missing lyrics for the albums that were just copied.
 func (a *App) SyncStartWith(id string, ex ExtrasRun) error {
-	if ex.Lyrics && !a.onlineOn() {
+	if (ex.Lyrics || ex.Cover) && !a.onlineOn() {
 		return errOffSwitch
 	}
 	a.sy.mu.Lock()
@@ -234,23 +234,26 @@ func (a *App) SyncStartWith(id string, ex ExtrasRun) error {
 	dirs := albumDirs(p)
 	go func() {
 		res, err := p.Run(ctx, func(pr musicsync.Progress) {
+			if pr.Phase == "done" { // Run's last report: the status becomes "done" only after the rescan
+				return
+			}
 			set(SyncStatus{Phase: pr.Phase, Root: p.Root, Progress: pr})
 		})
 		final := SyncStatus{Phase: "rescan", Root: p.Root, Result: &res}
 		if err != nil {
 			final.Error = err.Error()
 		}
-		if ex.Lyrics && err == nil && !res.Cancelled && !res.NoSpace && len(dirs) > 0 {
-			xp, serr := extras.Scan(ctx, p.Root, extras.Options{Lyrics: true, Dirs: dirs})
+		if (ex.Lyrics || ex.Cover) && err == nil && !res.Cancelled && !res.NoSpace && len(dirs) > 0 {
+			xp, serr := extras.Scan(ctx, p.Root, extras.Options{Lyrics: ex.Lyrics, Cover: ex.Cover, Dirs: dirs})
 			if serr != nil {
-				final.Error = "lyrics: " + serr.Error()
+				final.Error = "lyrics and art: " + serr.Error()
 			} else {
 				xr := xp.Run(ctx, a.extraClients(), func(pr extras.Progress) {
-					set(SyncStatus{Phase: "lyrics", Root: p.Root, Result: &res, Extras: pr})
+					set(SyncStatus{Phase: pr.Phase, Root: p.Root, Result: &res, Extras: pr}) // "lyrics" or "art"
 				})
 				final.ExtrasResult = &xr
 				if xr.Error != "" && final.Error == "" {
-					final.Error = "lyrics: " + xr.Error
+					final.Error = "lyrics and art: " + xr.Error
 				}
 			}
 		}

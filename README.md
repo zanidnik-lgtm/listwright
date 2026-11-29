@@ -195,8 +195,8 @@ cd app && wails build      # app/build/bin/Listwright.exe
     rebuild the playlists.
   While a sync runs, playlist writes to that storage are refused.
 
-- **Lyrics & art:** adds files *next to* the music; it never modifies, re-tags
-  or deletes an audio file, and there is no AI model anywhere. Works on a
+- **Lyrics & art:** adds files (`.lrc` lyrics, a missing `cover.jpg`) *next to* the
+  music; it never modifies, re-tags or deletes an audio file, and there is no AI model anywhere. Works on a
   storage or on a PC library folder, picked at the top of the screen.
   - *Online lookups* are **off** until you turn them on in **Settings**. Only the
     artist, album and track names, plus the track's length when it can be read
@@ -209,20 +209,33 @@ cd app && wails build      # app/build/bin/Listwright.exe
     the length; without a length only a single, unambiguous match is taken.
     Synced lyrics are preferred over plain text; instrumental tracks get nothing.
     Written as `<track name>.lrc`, UTF-8 without a BOM, beside the track.
-  - The screen shows the plan first (tracks without lyrics, from tags only, nothing
-    sent), then runs with progress and Cancel, then lists the result: added, not
-    found, skipped (instrumental, ambiguous, a `.lrc` that is not Listwright's),
-    with the reason for each. Cancel keeps what was already written and recorded.
+  - *Missing cover art* comes from [MusicBrainz](https://musicbrainz.org) and the
+    [Cover Art Archive](https://coverartarchive.org) (no key). An album is a folder
+    with tracks; it **has art** if a `.jpg`, `.jpeg` or `.png` is in the folder or a
+    track carries an embedded picture, and only albums without art are looked up.
+    The release search is `artist:"…" AND release:"…"`; a release is accepted only
+    with a score of 90 or more **and** the same artist after accent folding
+    (`internal/fold`). The `front-500` image is saved as `cover.jpg` in the album
+    folder (only if it is a JPEG). Albums with no album or artist tag, or a folder
+    that mixes albums, are listed as "cannot be looked up", not guessed. MusicBrainz
+    is held to one request a second.
+  - The screen shows the plan first (tracks without lyrics, albums without art,
+    from tags and file names only, nothing sent), then runs with progress and
+    Cancel, then lists the result: added, not found, skipped (instrumental,
+    ambiguous, a `.lrc` or `cover.jpg` that is not Listwright's), with the reason
+    for each. Cancel keeps what was already written and recorded.
   - A `.lrc` that already exists is never replaced unless Listwright wrote it:
     what it writes is recorded in the `fetched` list of `.listwright.json` at the
     root it worked in (the player's root, or the library folder's root; older
     manifests still load, older programs ignore the list).
-  - *Sync music* has an option, off by default, to fetch missing lyrics for the
-    albums it just copied (on the player only).
+  - *Sync music* has two options, off by default, to fetch missing lyrics and
+    cover art for the albums it just copied (on the player only). Files added this
+    way are not removed when a later sync removes the music they sit beside.
   - Every answer, "not found" included, is cached under the user cache directory
     (`Listwright/online`) for about 30 days, so re-runs cost no requests.
-  - Testing: `LISTWRIGHT_LRCLIB_URL` points the lyrics client at another server
-    and `LISTWRIGHT_CACHE_DIR` moves the cache; the tests use local fake servers
+  - Testing: `LISTWRIGHT_LRCLIB_URL`, `LISTWRIGHT_MUSICBRAINZ_URL` and
+    `LISTWRIGHT_COVERART_URL` point the clients at another server and
+    `LISTWRIGHT_CACHE_DIR` moves the cache; the tests use local fake servers
     and make no real network calls.
 
 Rules, manual playlists and the chosen format are kept in

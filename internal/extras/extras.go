@@ -1,12 +1,13 @@
-// Package extras adds lyrics (.lrc files) next to music, on a player or in a PC
-// library folder. It only ever ADDS files: an audio file is read for its tags
+// Package extras adds lyrics (.lrc files) and missing cover art (cover.jpg)
+// next to music, on a player or in a PC library folder. It only ever ADDS files: an audio file is read for its tags
 // and length and never written, re-tagged or deleted, and a file that
 // Listwright did not write is never replaced. What it wrote is recorded in the
 // manifest (internal/drive) at the root it worked in.
 //
 // The work is in two steps so the person sees the plan first: Scan reads the
 // folder and says what is missing (nothing leaves the computer), and Run asks
-// the online services (internal/lyrics) and writes what they know.
+// the online services (internal/lyrics, internal/coverart) and writes what they
+// know.
 package extras
 
 import (
@@ -22,6 +23,7 @@ import (
 
 	"github.com/dhowden/tag"
 
+	"github.com/zanidnik-lgtm/listwright/internal/fold"
 	"github.com/zanidnik-lgtm/listwright/internal/library"
 )
 
@@ -34,6 +36,7 @@ const (
 // Options choose what a plan covers.
 type Options struct {
 	Lyrics bool `json:"lyrics"`
+	Cover  bool `json:"cover"`
 	// Dirs, when not empty, limits the plan to these folders (paths under the
 	// root, forward slashes, compared without regard to case). "Sync music"
 	// uses it to cover only the albums it just copied.
@@ -62,7 +65,24 @@ type Plan struct {
 	MoreLyrics int    `json:"moreLyrics"`
 	Untagged   []Item `json:"untagged"`
 
+	// An album is a folder with tracks. It "has art" if a .jpg/.jpeg/.png is in
+	// the folder or a track carries an embedded picture.
+	Albums      int    `json:"albums"`
+	ArtHave     int    `json:"artHave"`
+	ArtNeed     int    `json:"artNeed"`     // no art, and tags to look up with
+	ArtUntagged int    `json:"artUntagged"` // no art, but no album/artist tag, or the folder mixes albums
+	NeedArt     []Item `json:"needArt"`
+	MoreArt     int    `json:"moreArt"`
+	UntaggedArt []Item `json:"untaggedArt"`
+
 	tracks []trackInfo
+	albums []albumInfo // folders that need art and can be looked up
+}
+
+type albumInfo struct {
+	dir    string // relative to the root, forward slashes ("" is the root itself)
+	artist string
+	album  string
 }
 
 type trackInfo struct {
@@ -70,6 +90,8 @@ type trackInfo struct {
 	artist   string
 	title    string
 	album    string
+	albumArt string // album artist tag
+	embedded bool   // the file carries a picture
 	duration int
 	hasLRC   bool
 }
@@ -104,7 +126,8 @@ func Scan(ctx context.Context, root string, opts Options) (*Plan, error) {
 	for _, d := range opts.Dirs {
 		only[strings.ToLower(strings.Trim(filepath.ToSlash(d), "/"))] = true
 	}
-	p := &Plan{ID: newID(), Root: root, Options: opts, NeedLyrics: []Item{}, Untagged: []Item{}}
+	p := &Plan{ID: newID(), Root: root, Options: opts, NeedLyrics: []Item{}, Untagged: []Item{}, NeedArt: []Item{}, UntaggedArt: []Item{}}
+	imageDirs := map[string]bool{} // folders that hold a picture file
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if cerr := ctx.Err(); cerr != nil {
 			return cerr
@@ -123,6 +146,12 @@ func Scan(ctx context.Context, root string, opts Options) (*Plan, error) {
 			return nil
 		}
 		ext := strings.ToLower(filepath.Ext(name))
+		if (ext == ".jpg" || ext == ".jpeg" || ext == ".png") && !strings.HasPrefix(name, ".") {
+			if rel, rerr := filepath.Rel(root, path); rerr == nil {
+				imageDirs[dirKey(filepath.ToSlash(rel))] = true
+			}
+			return nil
+		}
 		if !library.AudioExt[ext] || strings.HasPrefix(name, ".") || !d.Type().IsRegular() {
 			return nil
 		}
@@ -164,7 +193,101 @@ func Scan(ctx context.Context, root string, opts Options) (*Plan, error) {
 			}
 		}
 	}
+	p.scanAlbums(imageDirs)
 	return p, nil
+}
+
+type albumAgg struct {
+	dir      string
+	tracks   int
+	embedded bool
+	names    map[string]string // folded album name -> as tagged
+	artists  map[string]int    // artist -> tracks
+	aartists map[string]int    // album artist -> tracks
+}
+
+func top(m map[string]int) string {
+	best, n := "", 0
+	for k, v := range m {
+		if v > n || (v == n && k < best) {
+			best, n = k, v
+		}
+	}
+	return best
+}
+
+// scanAlbums groups the tracks by folder and decides which folders need art.
+func (p *Plan) scanAlbums(imageDirs map[string]bool) {
+	groups := map[string]*albumAgg{}
+	var order []string
+	for _, t := range p.tracks {
+		k := dirKey(t.rel)
+		g := groups[k]
+		if g == nil {
+			dir := filepath.ToSlash(filepath.Dir(filepath.FromSlash(t.rel)))
+			if dir == "." {
+				dir = ""
+			}
+			g = &albumAgg{dir: dir, names: map[string]string{}, artists: map[string]int{}, aartists: map[string]int{}}
+			groups[k] = g
+			order = append(order, k)
+		}
+		g.tracks++
+		g.embedded = g.embedded || t.embedded
+		if t.album != "" {
+			g.names[fold.String(t.album)] = t.album
+		}
+		if t.albumArt != "" {
+			g.aartists[t.albumArt]++
+		}
+		if t.artist != "" {
+			g.artists[t.artist]++
+		}
+	}
+	sort.Strings(order)
+	p.Albums = len(order)
+	for _, k := range order {
+		g := groups[k]
+		label := g.dir
+		if label == "" {
+			label = "(top folder)"
+		}
+		if imageDirs[k] || g.embedded {
+			p.ArtHave++
+			continue
+		}
+		artist := top(g.aartists)
+		if artist == "" {
+			artist = top(g.artists)
+		}
+		var album, why string
+		switch {
+		case len(g.names) > 1:
+			why = "the folder mixes several albums"
+		case len(g.names) == 0:
+			why = "no album tag"
+		case artist == "":
+			why = "no artist tag"
+		default:
+			for _, n := range g.names {
+				album = n
+			}
+		}
+		if why != "" {
+			p.ArtUntagged++
+			if len(p.UntaggedArt) < listCap {
+				p.UntaggedArt = append(p.UntaggedArt, Item{Path: g.dir, Label: label, Reason: why})
+			}
+			continue
+		}
+		p.ArtNeed++
+		p.albums = append(p.albums, albumInfo{dir: g.dir, artist: artist, album: album})
+		if len(p.NeedArt) < listCap {
+			p.NeedArt = append(p.NeedArt, Item{Path: g.dir, Label: artist + " - " + album})
+		} else {
+			p.MoreArt++
+		}
+	}
 }
 
 // lrcPath is the lyrics file for a track: the same name with .lrc.
@@ -188,6 +311,8 @@ func readTags(path string) trackInfo {
 			t.artist = strings.TrimSpace(m.AlbumArtist())
 		}
 		t.album = strings.TrimSpace(m.Album())
+		t.albumArt = strings.TrimSpace(m.AlbumArtist())
+		t.embedded = m.Picture() != nil
 	}
 	t.duration = library.Duration(path)
 	return t

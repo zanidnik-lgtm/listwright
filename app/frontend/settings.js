@@ -53,9 +53,9 @@ async function viewSettings(main, live) {
   const onlineBox = h('input', { type: 'checkbox', id: 'online', checked: !!sv.onlineLookups, onchange: async e => {
     const r = await save({ onlineLookups: e.target.checked }, e.target.checked ? 'Online lookups are on.' : 'Online lookups are off.');
     if (!r) e.target.checked = !e.target.checked;
-    else onlineNote.textContent = r.onlineLookups ? 'On: Lyrics & art may ask LRCLIB when you press Fetch.' : 'Off: nothing is sent anywhere.';
+    else onlineNote.textContent = r.onlineLookups ? 'On: Lyrics & art may ask the online services when you press Fetch.' : 'Off: nothing is sent anywhere.';
   } });
-  const onlineNote = h('div', { class: 'note', style: 'margin:0', id: 'online-note' }, sv.onlineLookups ? 'On: Lyrics & art may ask LRCLIB when you press Fetch.' : 'Off: nothing is sent anywhere.');
+  const onlineNote = h('div', { class: 'note', style: 'margin:0', id: 'online-note' }, sv.onlineLookups ? 'On: Lyrics & art may ask the online services when you press Fetch.' : 'Off: nothing is sent anywhere.');
   const onlineCard = h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px', id: 'online-card' },
     h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Online lookups'),
     h('label', { class: 'opt' }, onlineBox, h('span', null, h('b', null, 'Allow Lyrics & art to look things up online'),

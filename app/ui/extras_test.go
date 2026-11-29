@@ -151,3 +151,47 @@ func TestSyncCanFetchLyricsForTheAlbumsItCopied(t *testing.T) {
 		t.Fatal("the PC folder was written by a sync")
 	}
 }
+
+func TestCoverArtThroughTheBindings(t *testing.T) {
+	base := t.TempDir()
+	lib := filepath.Join(base, "pc")
+	id3Mp3(t, filepath.Join(lib, "Art", "Al", "01.mp3"), "Art", "Song", "Al")
+	const mbid = "44444444-4444-4444-4444-444444444444"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/ws/2/release":
+			json.NewEncoder(w).Encode(map[string]any{"releases": []map[string]any{{"id": mbid, "score": 100,
+				"artist-credit": []map[string]any{{"name": "Art", "artist": map[string]any{"name": "Art"}}}}}})
+		case r.URL.Path == "/caa/release/"+mbid+"/front-500":
+			w.Write([]byte{0xFF, 0xD8, 0xFF, 0xE0, 1})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	t.Setenv("LISTWRIGHT_CONFIG_DIR", filepath.Join(base, "cfg"))
+	t.Setenv("LISTWRIGHT_CACHE_DIR", filepath.Join(base, "cache"))
+	t.Setenv("LISTWRIGHT_MUSICBRAINZ_URL", srv.URL)
+	t.Setenv("LISTWRIGHT_COVERART_URL", srv.URL+"/caa")
+	a := New()
+	a.AddLibraryFolderPath(lib)
+	on := true
+	a.SaveSettings(SettingsIn{DeviceColor: "black", DeviceModel: "auto", OnlineLookups: &on})
+	pv, err := a.ExtrasPlan(lib)
+	if err != nil || pv.ArtNeed != 1 {
+		t.Fatalf("%+v %v", pv, err)
+	}
+	if err := a.ExtrasStart(pv.ID, ExtrasRun{}); err == nil {
+		t.Fatal("started with nothing chosen")
+	}
+	if err := a.ExtrasStart(pv.ID, ExtrasRun{Cover: true}); err != nil {
+		t.Fatal(err)
+	}
+	st := waitExtras(t, a)
+	if st.Result == nil || st.Result.ArtFound != 1 || st.Error != "" {
+		t.Fatalf("%+v", st)
+	}
+	if _, err := os.Stat(filepath.Join(lib, "Art", "Al", "cover.jpg")); err != nil {
+		t.Fatal("no cover.jpg")
+	}
+}

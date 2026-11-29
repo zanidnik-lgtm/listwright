@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/zanidnik-lgtm/listwright/internal/coverart"
 	"github.com/zanidnik-lgtm/listwright/internal/extras"
 	"github.com/zanidnik-lgtm/listwright/internal/lookup"
 	"github.com/zanidnik-lgtm/listwright/internal/lyrics"
@@ -30,6 +31,7 @@ type ExtrasStatus struct {
 // ExtrasRun is what the person chose to fetch.
 type ExtrasRun struct {
 	Lyrics bool `json:"lyrics"`
+	Cover  bool `json:"cover"`
 }
 
 // ExtrasPlanView is a plan and whether online lookups are switched on.
@@ -53,8 +55,10 @@ func envOr(name, def string) string {
 	return def
 }
 
-// extraClients builds the online clients. The service addresses can be
-// pointed at a local server with LISTWRIGHT_LRCLIB_URL (for tests and demos).
+// extraClients builds the online clients. The service addresses can be pointed
+// at a local server with LISTWRIGHT_LRCLIB_URL, LISTWRIGHT_MUSICBRAINZ_URL and
+// LISTWRIGHT_COVERART_URL (for tests and demos). MusicBrainz is held to one
+// request a second, as its rules say.
 func (a *App) extraClients() extras.Clients {
 	cache := lookup.DefaultCacheDir()
 	ua := lookup.UserAgent(Version)
@@ -62,6 +66,12 @@ func (a *App) extraClients() extras.Clients {
 		Lyrics: &lyrics.Client{
 			BaseURL: envOr("LISTWRIGHT_LRCLIB_URL", lyrics.DefaultBaseURL),
 			F:       &lookup.Fetcher{UserAgent: ua, CacheDir: filepath.Join(cache, "lrclib"), MinInterval: 250 * time.Millisecond},
+		},
+		Cover: &coverart.Client{
+			MusicBrainzURL: envOr("LISTWRIGHT_MUSICBRAINZ_URL", coverart.DefaultMusicBrainzURL),
+			ArchiveURL:     envOr("LISTWRIGHT_COVERART_URL", coverart.DefaultArchiveURL),
+			MB:             &lookup.Fetcher{UserAgent: ua, CacheDir: filepath.Join(cache, "musicbrainz"), MinInterval: 1100 * time.Millisecond},
+			CAA:            &lookup.Fetcher{UserAgent: ua, CacheDir: filepath.Join(cache, "coverart"), MinInterval: 250 * time.Millisecond, MaxBody: 6 << 20},
 		},
 	}
 }
@@ -114,16 +124,16 @@ func (a *App) ExtrasStart(id string, in ExtrasRun) error {
 		return errors.New("a music sync or another run is already working: wait for it to finish or cancel it")
 	}
 	p := a.sy.exPending[id]
-	delete(a.sy.exPending, id)
 	if p == nil {
 		a.sy.mu.Unlock()
 		return errors.New("check the folder first: this plan was not shown, or was already started")
 	}
-	if !in.Lyrics {
+	if !in.Lyrics && !in.Cover {
 		a.sy.mu.Unlock()
 		return errors.New("choose what to fetch")
 	}
-	p.Options.Lyrics = in.Lyrics
+	delete(a.sy.exPending, id)
+	p.Options.Lyrics, p.Options.Cover = in.Lyrics, in.Cover
 	ctx, cancel := context.WithCancel(context.Background())
 	a.sy.job = &syncJob{root: p.Root, cancel: cancel}
 	a.sy.exLast = ExtrasStatus{Phase: "run", Root: p.Root}

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/zanidnik-lgtm/listwright/internal/coverart"
 	"github.com/zanidnik-lgtm/listwright/internal/drive"
 	"github.com/zanidnik-lgtm/listwright/internal/lookup"
 	"github.com/zanidnik-lgtm/listwright/internal/lyrics"
@@ -14,11 +15,12 @@ import (
 // Clients are the online services a run may ask. A nil one is not used.
 type Clients struct {
 	Lyrics *lyrics.Client
+	Cover  *coverart.Client
 }
 
 // Progress is reported while Run works.
 type Progress struct {
-	Phase   string `json:"phase"` // "lyrics"
+	Phase   string `json:"phase"` // "lyrics" or "art"
 	Done    int    `json:"done"`
 	Total   int    `json:"total"`
 	Current string `json:"current"`
@@ -27,7 +29,7 @@ type Progress struct {
 // Entry is the outcome for one track.
 type Entry struct {
 	Kind   string `json:"kind"`
-	Path   string `json:"path"`   // the track, relative to the root
+	Path   string `json:"path"`   // the track (lyrics) or the album folder (cover), relative to the root
 	Label  string `json:"label"`  // "Artist - Title"
 	Status string `json:"status"` // found, notfound, skipped
 	Detail string `json:"detail,omitempty"`
@@ -39,6 +41,9 @@ type Result struct {
 	LyricsFound    int  `json:"lyricsFound"`
 	LyricsNotFound int  `json:"lyricsNotFound"`
 	LyricsSkipped  int  `json:"lyricsSkipped"`
+	ArtFound       int  `json:"artFound"`
+	ArtNotFound    int  `json:"artNotFound"`
+	ArtSkipped     int  `json:"artSkipped"`
 	Cancelled      bool `json:"cancelled"`
 
 	Found         []Entry `json:"found"`
@@ -173,5 +178,71 @@ func (p *Plan) Run(ctx context.Context, c Clients, report func(Progress)) (res R
 			report(Progress{Phase: "lyrics", Done: len(todo), Total: len(todo)})
 		}
 	}
+	if p.Options.Cover && c.Cover != nil && !res.Cancelled && res.Error == "" {
+		p.runCover(ctx, c, d, &res, report, &dirty, flush)
+	}
 	return res
+}
+
+// runCover fetches the front cover of each album that has none and writes it as cover.jpg.
+func (p *Plan) runCover(ctx context.Context, c Clients, d *drive.Drive, res *Result, report func(Progress), dirty *int, flush func()) {
+	for i, al := range p.albums {
+		if ctx.Err() != nil {
+			res.Cancelled = true
+			return
+		}
+		label := al.artist + " - " + al.album
+		if report != nil {
+			report(Progress{Phase: "art", Done: i, Total: len(p.albums), Current: label})
+		}
+		e := Entry{Kind: KindCover, Path: al.dir, Label: label}
+		r, ferr := c.Cover.Find(ctx, al.artist, al.album)
+		switch {
+		case ferr == nil:
+		case errors.Is(ferr, context.Canceled) || errors.Is(ferr, context.DeadlineExceeded):
+			res.Cancelled = true
+			return
+		case errors.Is(ferr, lookup.ErrOffline) || errors.Is(ferr, lookup.ErrBusy):
+			res.Error = ferr.Error() + " Nothing more was looked up."
+			return
+		default:
+			e.Status, e.Detail = "skipped", ferr.Error()
+			res.ArtSkipped++
+			res.add(e)
+			continue
+		}
+		switch {
+		case !r.Found():
+			e.Status = "notfound"
+			if r.NoCover {
+				e.Detail = "MusicBrainz knows the album, but the Cover Art Archive has no front cover for it"
+			} else {
+				e.Detail = "no confident match in MusicBrainz"
+			}
+			res.ArtNotFound++
+		default:
+			rel := "cover.jpg"
+			if al.dir != "" {
+				rel = al.dir + "/cover.jpg"
+			}
+			switch werr := d.WriteFetched(rel, r.JPEG, KindCover, coverart.Source); {
+			case errors.Is(werr, drive.ErrNotOurs):
+				e.Status, e.Detail = "skipped", "a cover.jpg is already there (not Listwright's): left alone"
+				res.ArtSkipped++
+			case werr != nil:
+				e.Status, e.Detail = "skipped", "could not write: "+werr.Error()
+				res.ArtSkipped++
+			default:
+				e.Status, e.Detail = "found", "cover.jpg, 500 px, from the Cover Art Archive"
+				res.ArtFound++
+				if *dirty++; *dirty >= flushEvery {
+					flush()
+				}
+			}
+		}
+		res.add(e)
+	}
+	if report != nil {
+		report(Progress{Phase: "art", Done: len(p.albums), Total: len(p.albums)})
+	}
 }
