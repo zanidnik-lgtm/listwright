@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/zanidnik-lgtm/listwright/internal/fold"
 	"github.com/zanidnik-lgtm/listwright/internal/library"
 	"github.com/zanidnik-lgtm/listwright/internal/m3u"
 )
@@ -145,7 +146,7 @@ func (r Rule) matches(t library.Track, now time.Time) bool {
 func cond(c Cond, t library.Track, now time.Time) bool {
 	f := strings.ToLower(c.Field)
 	if get := stringFields[f]; get != nil {
-		v, want := strings.ToLower(get(t)), strings.ToLower(c.Value)
+		v, want := fold.String(get(t)), fold.String(c.Value) // accents and case do not matter
 		switch c.Op {
 		case "is":
 			return v == want

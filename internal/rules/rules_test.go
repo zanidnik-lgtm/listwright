@@ -94,3 +94,48 @@ func TestFieldsAreAllValid(t *testing.T) {
 		}
 	}
 }
+
+func TestAccentInsensitiveStringOps(t *testing.T) {
+	tracks := []library.Track{
+		{Path: "MUSIC/b/1.flac", Artist: "Björk", Album: "Homogenic", Title: "Jóga"},
+		{Path: "MUSIC/s/1.flac", Artist: "Sigur Rós", Album: "Ágætis Byrjun", Title: "Svefn-g-englar"},
+		{Path: "MUSIC/m/1.flac", Artist: "Mötley Crüe", Album: "Dr. Feelgood", Title: "Kickstart My Heart"},
+		{Path: "MUSIC/x/1.flac", Artist: "Bjork Tribute Band", Album: "Cover"},
+	}
+	cases := []struct {
+		c    Cond
+		want []string
+	}{
+		{Cond{"artist", "is", "bjork"}, []string{"MUSIC/b/1.flac"}},
+		{Cond{"artist", "is", "BJÖRK"}, []string{"MUSIC/b/1.flac"}},
+		{Cond{"album", "contains", "agaetis"}, []string{"MUSIC/s/1.flac"}},
+		{Cond{"album", "is", "Agaetis Byrjun"}, []string{"MUSIC/s/1.flac"}},
+		{Cond{"artist", "contains", "motley crue"}, []string{"MUSIC/m/1.flac"}},
+		{Cond{"title", "contains", "joga"}, []string{"MUSIC/b/1.flac"}},
+		{Cond{"artist", "contains", "björk"}, []string{"MUSIC/b/1.flac", "MUSIC/x/1.flac"}},
+		{Cond{"artist", "not_contains", "bjork"}, []string{"MUSIC/m/1.flac", "MUSIC/s/1.flac"}},
+		{Cond{"artist", "is_not", "Björk"}, []string{"MUSIC/m/1.flac", "MUSIC/s/1.flac", "MUSIC/x/1.flac"}},
+	}
+	for _, c := range cases {
+		got := paths(Rule{Name: "t", Sort: "path", Conds: []Cond{c.c}}.Apply(tracks, now))
+		if len(got) != len(c.want) {
+			t.Errorf("%+v: got %v, want %v", c.c, got, c.want)
+			continue
+		}
+		for i := range got {
+			if got[i] != c.want[i] {
+				t.Errorf("%+v: got %v, want %v", c.c, got, c.want)
+				break
+			}
+		}
+	}
+}
+
+func TestIsAndIsNotNeverBothTrue(t *testing.T) {
+	tr := library.Track{Artist: "Björk"}
+	is := cond(Cond{"artist", "is", "bjork"}, tr, now)
+	not := cond(Cond{"artist", "is_not", "bjork"}, tr, now)
+	if is == not {
+		t.Fatalf("is=%v is_not=%v: they must be opposites", is, not)
+	}
+}

@@ -334,7 +334,7 @@ async function viewSmart(main, live) {
         h('div', { style: 'display:flex;align-items:center;gap:10px' }, seg, h('span', { style: 'color:var(--ink2)' }, 'of these conditions'))),
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Conditions'), rows,
         h('div', null, h('button', { class: 'btn', type: 'button', onclick: () => { rule.conditions.push({ field: 'genre', op: 'is', value: '' }); form(); changed(); } }, '+ Add condition')),
-        h('div', { class: 'note', style: 'margin:0' }, 'Text fields take is, is_not, contains, not_contains (case-insensitive). year takes is, gte, lte. added takes within_days (copied to the player in the last N days).')),
+        h('div', { class: 'note', style: 'margin:0' }, 'Text fields take is, is_not, contains, not_contains (case and accents are ignored: bjork finds Björk). year takes is, gte, lte. added takes within_days (copied to the player in the last N days).')),
       h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:14px' },
         h('div', { class: 'field' }, h('label', { class: 'label', for: 'so' }, 'Sort'), sortSel),
         h('div', { class: 'field' }, h('label', { class: 'label', for: 'li' }, 'Limit (max 999)'), limit)));

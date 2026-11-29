@@ -66,7 +66,7 @@ See [examples/rules.json](examples/rules.json). Each playlist has conditions:
 
 | field | ops |
 |---|---|
-| title, artist, album, albumartist, genre, format, path | `is`, `is_not`, `contains`, `not_contains` (case-insensitive) |
+| title, artist, album, albumartist, genre, format, path | `is`, `is_not`, `contains`, `not_contains` (ignoring case and accents: `bjork` matches Björk) |
 | year | `is`, `gte`, `lte` |
 | added (date the file was copied over) | `within_days` |
 

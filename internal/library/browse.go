@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/zanidnik-lgtm/listwright/internal/fold"
 )
 
 // Album is one album of an artist.
@@ -30,13 +32,13 @@ const (
 
 // Group arranges tracks as artist, album, track. A non-empty query keeps only
 // tracks whose artist, album artist, album, title or path contains every word
-// of it (case-insensitive).
+// of it, ignoring case and accents ("bjork" finds Björk).
 func Group(tracks []Track, query string) []Artist {
-	words := strings.Fields(strings.ToLower(query))
+	words := strings.Fields(fold.String(query))
 	byArtist := map[string]map[string][]Track{}
 	for _, t := range tracks {
 		if len(words) > 0 {
-			hay := strings.ToLower(t.Artist + "\x00" + t.AlbumArtist + "\x00" + t.Album + "\x00" + t.Title + "\x00" + t.Path)
+			hay := fold.String(t.Artist + "\x00" + t.AlbumArtist + "\x00" + t.Album + "\x00" + t.Title + "\x00" + t.Path)
 			ok := true
 			for _, w := range words {
 				if !strings.Contains(hay, w) {

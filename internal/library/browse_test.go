@@ -57,3 +57,20 @@ func TestCountAudioSkipsHiddenAndNonAudio(t *testing.T) {
 		t.Fatalf("CountAudio = %d, want 2", n)
 	}
 }
+
+func TestGroupSearchIgnoresAccents(t *testing.T) {
+	ts := []Track{
+		{Path: "MUSIC/b/1.flac", Title: "Hyperballad", Artist: "Björk", Album: "Post"},
+		{Path: "MUSIC/s/1.flac", Title: "Svefn-g-englar", Artist: "Sigur Rós", Album: "Ágætis Byrjun"},
+		{Path: "MUSIC/o/1.flac", Title: "Other", Artist: "Other", Album: "Other"},
+	}
+	for q, want := range map[string]string{"bjork": "Björk", "BJÖRK": "Björk", "agaetis": "Sigur Rós", "ros": "Sigur Rós", "sigur ros agaetis": "Sigur Rós"} {
+		g := Group(ts, q)
+		if len(g) != 1 || g[0].Name != want {
+			t.Errorf("search %q = %+v, want only %s", q, g, want)
+		}
+	}
+	if len(Group(ts, "bjorn")) != 0 {
+		t.Error("bjorn matched something")
+	}
+}
