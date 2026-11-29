@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -170,6 +171,13 @@ func (a *App) Rules() (RulesView, error) {
 func (a *App) SaveRules(f rules.File) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if mf, err := a.mstore().Load(); err == nil {
+		for _, r := range f.Playlists {
+			if err := mf.CheckName(r.Name, "", nil); err != nil && strings.TrimSpace(r.Name) != "" {
+				return fmt.Errorf("%q: %w (a manual playlist)", r.Name, err)
+			}
+		}
+	}
 	return a.cfg.SetPlaylists(f.Playlists)
 }
 
@@ -192,7 +200,11 @@ func (a *App) ReviewPlan(root string) (*plan.Plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	p, err := plan.Build(root, f, c.tracks, time.Now())
+	fixed, err := a.fixedFor(root)
+	if err != nil {
+		return nil, err
+	}
+	p, err := plan.BuildAll(root, f, fixed, c.tracks, time.Now())
 	if err != nil {
 		return nil, err
 	}

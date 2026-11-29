@@ -44,6 +44,8 @@ type Item struct {
 	Tracks  int    `json:"tracks"`  // tracks that would be written
 	Matched int    `json:"matched"` // tracks the rule matched, before the 999 cut
 	Cut     bool   `json:"cut"`     // Matched > MaxTracks
+	Kind    string `json:"kind"`    // "smart", "manual" or "taste": where the list came from
+	Missing int    `json:"missing"` // listed tracks no longer on the drive (left out)
 	data    []byte
 }
 
@@ -62,8 +64,22 @@ type Result struct {
 	Written []string `json:"written"`
 }
 
+// Fixed is a playlist with an explicit, ordered track list (a manual playlist,
+// or one made from the taste screen). Paths are relative to the drive root.
+type Fixed struct {
+	Name  string
+	Kind  string
+	Paths []string
+}
+
 // Build compares every rule with the drive. It reads the drive and writes nothing.
 func Build(root string, f *rules.File, tracks []library.Track, now time.Time) (*Plan, error) {
+	return BuildAll(root, f, nil, tracks, now)
+}
+
+// BuildAll is Build plus fixed lists. Smart and fixed playlists share one set
+// of file names, so a clash between them is reported, never written.
+func BuildAll(root string, f *rules.File, fixed []Fixed, tracks []library.Track, now time.Time) (*Plan, error) {
 	d, err := drive.Open(root)
 	if err != nil {
 		return nil, err
@@ -83,12 +99,7 @@ func Build(root string, f *rules.File, tracks []library.Track, now time.Time) (*
 
 	p := &Plan{Root: root, Dir: dir, Style: style, Items: []Item{}}
 	taken := map[string]bool{}
-	for _, r := range f.Playlists {
-		if err := r.Validate(); err != nil {
-			return nil, err
-		}
-		it := Item{Name: r.Name, Rel: path.Join(dir, m3u.SafeName(r.Name)+style.Ext)}
-		list := r.Apply(tracks, now)
+	add := func(it Item, list []library.Track) error {
 		it.Matched = len(list)
 		switch {
 		case len(list) == 0:
@@ -104,12 +115,44 @@ func Build(root string, f *rules.File, tracks []library.Track, now time.Time) (*
 			it.Tracks = len(list)
 			data, err := m3u.Render(dir, list, style)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			it.data = data
 			it.Status = classify(d, root, it.Rel, data)
 		}
 		p.Items = append(p.Items, it)
+		return nil
+	}
+	for _, r := range f.Playlists {
+		if err := r.Validate(); err != nil {
+			return nil, err
+		}
+		it := Item{Name: r.Name, Kind: "smart", Rel: path.Join(dir, m3u.SafeName(r.Name)+style.Ext)}
+		if err := add(it, r.Apply(tracks, now)); err != nil {
+			return nil, err
+		}
+	}
+	byPath := map[string]library.Track{}
+	for _, t := range tracks {
+		byPath[strings.ToLower(t.Path)] = t
+	}
+	for _, fx := range fixed {
+		kind := fx.Kind
+		if kind == "" {
+			kind = "manual"
+		}
+		it := Item{Name: fx.Name, Kind: kind, Rel: path.Join(dir, m3u.SafeName(fx.Name)+style.Ext)}
+		var list []library.Track
+		for _, pth := range fx.Paths {
+			if t, ok := byPath[strings.ToLower(pth)]; ok {
+				list = append(list, t)
+			} else {
+				it.Missing++
+			}
+		}
+		if err := add(it, list); err != nil {
+			return nil, err
+		}
 	}
 	for _, pl := range device.Playlists(root, d) {
 		if !pl.Owned {

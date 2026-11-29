@@ -56,6 +56,7 @@ const SCREENS = [
   ['device', 'Device'],
   ['library', 'Library'],
   ['smart', 'Smart playlists'],
+  ['manual', 'Manual playlists'],
   ['write', 'Write to player'],
   ['probe', 'Format probe'],
   ['settings', 'Settings'],
@@ -74,8 +75,7 @@ function renderNav() {
     h('button', { class: 'nav' + (state.screen === id ? ' on' : ''), type: 'button', onclick: () => go(id) },
       label,
       id === 'library' && current() ? h('span', { class: 'n' }, fmt(current().tracks)) : null,
-      id === 'smart' && state.edit ? h('span', { class: 'n' }, state.edit.file.playlists.length) : null)),
-    h('button', { class: 'nav', type: 'button', disabled: true, title: 'Not in this version' }, 'Manual playlists', h('span', { class: 'n' }, 'soon')));
+      id === 'smart' && state.edit ? h('span', { class: 'n' }, state.edit.file.playlists.length) : null)));
   const c = current();
   const d = deviceFor(c);
   document.getElementById('devsm').replaceChildren(deviceSVG(c ? d.body : 'none', d.colour));
@@ -88,7 +88,7 @@ function go(screen) {
   const main = document.getElementById('main');
   const my = ++renderId;
   main.replaceChildren();
-  const fn = { device: viewDevice, library: viewLibrary, smart: viewSmart, write: viewWrite, probe: viewProbe, settings: viewSettings }[screen];
+  const fn = { device: viewDevice, library: viewLibrary, smart: viewSmart, manual: viewManual, write: viewWrite, probe: viewProbe, settings: viewSettings }[screen];
   fn(main, () => my === renderId).catch(e => {
     if (my === renderId) main.replaceChildren(h('div', { class: 'content' }, h('div', { class: 'err', role: 'alert' }, msg(e))));
   });
@@ -454,10 +454,12 @@ async function viewWrite(main, live) {
     left.append(h('div', { class: 'card grp' },
       h('div', { class: 'gh' }, h('span', { class: 'pill ' + cls }, label), h('b', null, its.length + (its.length === 1 ? ' file' : ' files'))),
       its.map(i => h('div', { class: 'dl' }, h('span', { class: 'sym ' + symCls }, sym), h('span', { class: 'nm', title: i.rel }, i.rel.split('/').pop()), h('span', { class: 'sp' }),
+        i.kind && i.kind !== 'smart' ? h('span', { class: 'pill mute' }, i.kind === 'taste' ? 'from taste' : 'manual') : null,
+        i.missing ? h('span', { class: 'pill warn', title: 'Tracks in the list that are no longer on the drive are left out' }, i.missing + ' not on drive') : null,
         st === 'empty' ? null : h('span', { class: 'num' }, fmt(i.tracks) + ' tracks'),
         i.cut ? h('span', { class: 'pill warn' }, 'Cut at 999 (' + fmt(i.matched) + ')') : null))));
   }
-  if (!p.items.length) left.append(h('div', { class: 'empty' }, 'No smart playlists to write. Make one on the Smart playlists screen.'));
+  if (!p.items.length) left.append(h('div', { class: 'empty' }, 'No playlists to write. Make one on the Smart playlists or Manual playlists screen.'));
 
   const pending = p.items.filter(i => i.status === 'new' || i.status === 'updated').length;
   const where = p.dir ? p.dir + '/' : '(drive root)';

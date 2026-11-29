@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -186,5 +187,62 @@ func TestPreviewRule(t *testing.T) {
 	}
 	if _, err := PreviewRule(rules.Rule{Conds: []rules.Cond{{Field: "year", Op: "gte", Value: ""}}}, tracks, now, 10); err == nil {
 		t.Fatal("accepted a year with no number")
+	}
+}
+
+func TestFixedListsKeepOrderAndReportMissing(t *testing.T) {
+	root := drv(t)
+	tracks := lib(4, "Jazz")
+	fx := []Fixed{{Name: "Mine", Paths: []string{tracks[2].Path, tracks[0].Path, "MUSIC/gone.flac", tracks[3].Path}}}
+	p, err := BuildAll(root, &rules.File{}, fx, tracks, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	it := p.Items[0]
+	if it.Kind != "manual" || it.Status != New || it.Tracks != 3 || it.Missing != 1 {
+		t.Fatalf("item = %+v", it)
+	}
+	if _, err := p.Write(); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(filepath.Join(root, "MUSIC", "Mine.m3u8"))
+	got := string(data)
+	i2, i0, i3 := strings.Index(got, "t0002"), strings.Index(got, "t0000"), strings.Index(got, "t0003")
+	if !(i2 >= 0 && i2 < i0 && i0 < i3) {
+		t.Fatalf("order not kept:\n%s", got)
+	}
+}
+
+func TestFixedAndSmartShareFileNames(t *testing.T) {
+	root := drv(t)
+	tracks := lib(2, "Jazz")
+	p, _ := BuildAll(root, &rules.File{Playlists: []rules.Rule{rule("Same", "Jazz")}}, []Fixed{{Name: "same", Paths: []string{tracks[0].Path}}}, tracks, now)
+	if p.Items[0].Status != New || p.Items[1].Status != Clash {
+		t.Fatalf("statuses: %v / %v", p.Items[0].Status, p.Items[1].Status)
+	}
+}
+
+func TestImportedCopyNeverOverwritesTheOriginal(t *testing.T) {
+	root := drv(t)
+	tracks := lib(3, "Jazz")
+	orig := []byte("#EXTM3U\r\nJazz/t0001.flac\r\n")
+	origPath := filepath.Join(root, "MUSIC", "Evening.m3u8")
+	os.WriteFile(origPath, orig, 0o644)
+	// An import that kept the original's name would be blocked, not written over it:
+	p, _ := BuildAll(root, &rules.File{}, []Fixed{{Name: "Evening", Kind: "manual", Paths: []string{tracks[1].Path}}}, tracks, now)
+	if p.Items[0].Status != Blocked {
+		t.Fatalf("same name: %v", p.Items[0].Status)
+	}
+	// The copy has its own name, so it is written beside the original.
+	p, _ = BuildAll(root, &rules.File{}, []Fixed{{Name: "Evening (copy)", Paths: []string{tracks[1].Path, tracks[2].Path}}}, tracks, now)
+	if _, err := p.Write(); err != nil {
+		t.Fatal(err)
+	}
+	after, _ := os.ReadFile(origPath)
+	if string(after) != string(orig) {
+		t.Fatalf("the original changed:\n%s", after)
+	}
+	if _, err := os.Stat(filepath.Join(root, "MUSIC", "Evening (copy).m3u8")); err != nil {
+		t.Fatal("copy not written")
 	}
 }

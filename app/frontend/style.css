@@ -121,3 +121,21 @@ input[type=checkbox]{accent-color:var(--led);width:16px;height:16px}
 .busy i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--led);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.busy i{animation:none}}
+.trow{display:flex;align-items:center;cursor:grab}
+.trow:hover{background:var(--panel)}
+.trow .t{flex:1;min-width:0;background:none}.trow .t:hover{background:none}
+.trow.l1 .t{padding-left:30px}.trow.l2{padding-left:50px}.trow.l2 .grow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .grow{flex:1}
+.add{flex:none;width:26px;height:26px;margin-right:8px;border:1px solid var(--line);border-radius:6px;background:var(--inset);cursor:pointer;font-size:16px;line-height:1}
+.add:hover{border-color:var(--led);color:var(--led)}
+.mcard{flex:1;min-height:0;display:flex;flex-direction:column}
+.mlist{flex:1;min-height:80px;overflow:auto}
+.mrow{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line);cursor:grab;border-top:2px solid transparent}
+.mrow:last-child{border-bottom:0}
+.mrow .g{color:var(--ink2);letter-spacing:-2px}
+.mrow .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow.lost .tt b{color:var(--tape)}
+.mrow .mv{font-size:14px}.mrow .x:disabled{opacity:.25;cursor:default}
+.mrow.over-top{box-shadow:0 -2px 0 var(--led)}.mrow.over-bot{box-shadow:0 2px 0 var(--led)}
+.btn.led{width:auto;height:auto;border-radius:6px;box-shadow:none;display:inline-block}
+.plist{flex-wrap:wrap}.plist select{flex:1 1 160px;min-width:160px}
