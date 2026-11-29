@@ -304,3 +304,41 @@ func (d *Drive) WriteFetched(rel string, data []byte, kind, source string) error
 	d.fetched[key(rel)] = FetchedEntry{Path: rel, Kind: kind, Source: source, Size: int64(len(data))}
 	return nil
 }
+
+// FetchedIn lists the downloaded files that sit directly in the folder dir
+// (relative to the root, forward slashes), sorted by path.
+func (d *Drive) FetchedIn(dir string) []FetchedEntry {
+	dir = strings.ToLower(strings.Trim(clean(dir), "/"))
+	var out []FetchedEntry
+	for _, e := range d.fetched {
+		parent := ""
+		if i := strings.LastIndex(e.Path, "/"); i >= 0 {
+			parent = e.Path[:i]
+		}
+		if strings.ToLower(parent) == dir {
+			out = append(out, e)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
+	return out
+}
+
+// RemoveFetched deletes a downloaded file and forgets it. A file that is not in
+// the record is never touched; a missing file only loses its record. The change
+// reaches the manifest at the next Flush. If the delete fails the record stays.
+func (d *Drive) RemoveFetched(rel string) error {
+	k := key(rel)
+	e, ok := d.fetched[k]
+	if !ok {
+		return fmt.Errorf("%s was not downloaded by listwright; leaving it alone", rel)
+	}
+	if !safeRel(e.Path) {
+		return fmt.Errorf("%s is not a path inside the storage", e.Path)
+	}
+	err := os.Remove(filepath.Join(d.Root, filepath.FromSlash(e.Path)))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	delete(d.fetched, k)
+	return nil
+}

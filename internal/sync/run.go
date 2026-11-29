@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -42,15 +43,19 @@ type Progress struct {
 
 // Result is what Run did.
 type Result struct {
-	Copied    int      `json:"copied"`
-	Updated   int      `json:"updated"`
-	Removed   int      `json:"removed"`
-	Skipped   int      `json:"skipped"` // changed on the player since the review: left alone
-	Failed    int      `json:"failed"`
-	Bytes     int64    `json:"bytes"`
-	Cancelled bool     `json:"cancelled"`
-	NoSpace   bool     `json:"noSpace"`
-	Errors    []string `json:"errors"`
+	Copied  int `json:"copied"`
+	Updated int `json:"updated"`
+	Removed int `json:"removed"`
+	// Also removed with the tracks: fetched lyrics and covers, and empty folders.
+	RemovedLyrics  int      `json:"removedLyrics"`
+	RemovedCovers  int      `json:"removedCovers"`
+	RemovedFolders int      `json:"removedFolders"`
+	Skipped        int      `json:"skipped"` // changed on the player since the review: left alone
+	Failed         int      `json:"failed"`
+	Bytes          int64    `json:"bytes"`
+	Cancelled      bool     `json:"cancelled"`
+	NoSpace        bool     `json:"noSpace"`
+	Errors         []string `json:"errors"`
 }
 
 func isNoSpace(err error) bool {
@@ -199,6 +204,17 @@ func (p *Plan) Run(ctx context.Context, report func(Progress)) (res Result, err 
 
 	if !res.Cancelled && !res.NoSpace {
 		musicFull := filepath.Join(p.Root, filepath.FromSlash(p.MusicDir))
+		var tracks []string  // audio files removed, for the covers and the empty folders
+		var touched []string // folders that lost a file
+		dropFetched := func(rel string) bool {
+			if rerr := d.RemoveFetched(rel); rerr != nil {
+				fail(rel + ": " + rerr.Error())
+				return false
+			}
+			dirty++
+			touched = append(touched, path.Dir(rel))
+			return true
+		}
 		for i, it := range removals {
 			if ctx.Err() != nil {
 				res.Cancelled = true
@@ -215,10 +231,35 @@ func (p *Plan) Run(ctx context.Context, report func(Progress)) (res Result, err 
 			}
 			dirty++
 			res.Removed++
-			pruneEmpty(filepath.Dir(filepath.Join(p.Root, filepath.FromSlash(it.Dest))), musicFull)
+			touched = append(touched, path.Dir(it.Dest))
+			if it.Kind == Audio {
+				tracks = append(tracks, it.Dest)
+				if l, ok := lyricsFor(d, p.MusicDir, it.Dest); ok && dropFetched(l) {
+					res.RemovedLyrics++
+				}
+			}
 			if dirty >= flushEvery {
 				flush()
 			}
+		}
+		// A cover goes only when its album folder holds no audio any more (checked
+		// on the drive now, not at the review).
+		seen := map[string]bool{}
+		for _, t := range tracks {
+			dir := path.Dir(t)
+			if seen[lk(dir)] {
+				continue
+			}
+			seen[lk(dir)] = true
+			for _, c := range coversFor(d, p.Root, p.MusicDir, dir, nil) {
+				if dropFetched(c) {
+					res.RemovedCovers++
+				}
+			}
+		}
+		flush()
+		for _, dir := range touched {
+			res.RemovedFolders += pruneEmpty(filepath.Join(p.Root, filepath.FromSlash(dir)), musicFull)
 		}
 	}
 	emit("done", "", len(todo), len(todo), true)
@@ -227,13 +268,15 @@ func (p *Plan) Run(ctx context.Context, report func(Progress)) (res Result, err 
 
 // pruneEmpty removes dir and its parents while they are empty, never
 // reaching musicFull itself.
-func pruneEmpty(dir, musicFull string) {
+func pruneEmpty(dir, musicFull string) (n int) {
 	for lk(filepath.Clean(dir)) != lk(filepath.Clean(musicFull)) && inside(musicFull, dir) {
 		if os.Remove(dir) != nil { // not empty, or in use: stop
-			return
+			return n
 		}
+		n++
 		dir = filepath.Dir(dir)
 	}
+	return n
 }
 
 // copyFile writes src to a temporary name beside dst, checks the size, and renames

@@ -250,3 +250,30 @@ func TestManifestWithoutFetchedStillReadsAndOldReadersIgnoreTheField(t *testing.
 		t.Fatalf("a reader that does not know the field must still read the manifest: %s", data)
 	}
 }
+
+func TestRemoveFetchedOnlyTouchesRecordedFilesAndAnOlderManifestLoads(t *testing.T) {
+	root := t.TempDir()
+	// A manifest from before "fetched" existed still loads, and nothing is recorded.
+	os.WriteFile(filepath.Join(root, ManifestName), []byte(`{"files":[],"music":[]}`), 0o644)
+	d, err := Open(root)
+	if err != nil || len(d.FetchedIn("MUSIC/A")) != 0 {
+		t.Fatalf("old manifest: %v", err)
+	}
+	os.MkdirAll(filepath.Join(root, "MUSIC", "A"), 0o755)
+	if err := d.WriteFetched("MUSIC/A/1.lrc", []byte("x"), "lyrics", "t"); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(root, "MUSIC", "A", "mine.lrc"), []byte("mine"), 0o644)
+	if err := d.RemoveFetched("MUSIC/A/mine.lrc"); err == nil {
+		t.Fatal("an unrecorded file must be refused")
+	}
+	if err := d.RemoveFetched("music/a/1.LRC"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "MUSIC", "A", "mine.lrc")); err != nil {
+		t.Fatal("the user's file was touched")
+	}
+	if _, err := os.Stat(filepath.Join(root, "MUSIC", "A", "1.lrc")); err == nil {
+		t.Fatal("recorded file not removed")
+	}
+}

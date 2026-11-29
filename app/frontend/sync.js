@@ -95,6 +95,8 @@ async function syncPlan(main, content, live, rescan) {
     h('div', { class: 'counts' },
       cnt('New files', p.new, null, 'add-c'), cnt('Updated', p.changed, null, 'upd-c'), cnt('Already there', p.present), cnt('Left alone', p.foreign),
       p.options.remove ? cnt('To remove', p.remove, p.removeBytes, 'upd-c') : null),
+    p.options.remove && removeBits(p.removeLyrics, p.removeCovers, p.removeFolders) ? h('div', { class: 'note', id: 'sy-extra' },
+      'Removing the tracks also removes ' + removeBits(p.removeLyrics, p.removeCovers, p.removeFolders) + ': lyrics and covers Listwright downloaded, and folders that end up empty. Your own .lrc files, covers and any other file are kept.') : null,
     h('div', { style: 'margin-top:14px' }, h('span', { class: 'label' }, 'Space'),
       h('div', { class: 'meter', style: 'margin:6px 0', 'aria-label': used + '% of the free space' }, h('i', { style: 'width:' + used + '%;' + (p.fits ? '' : 'background:var(--tape)') })),
       h('div', { class: 'mono' }, 'copying ' + syncSize(p.copyBytes) + ' · ' + syncSize(p.free) + ' free')),
@@ -143,10 +145,10 @@ async function syncPlan(main, content, live, rescan) {
   // Confirm.
   const pending = p.new + p.changed + p.remove;
   const go = h('button', { class: 'btn led', type: 'button', id: 'sy-go', disabled: pending === 0 || !p.fits },
-    pending === 0 ? 'Nothing to do' : 'Copy ' + (p.new + p.changed) + ' file' + (p.new + p.changed === 1 ? '' : 's') + ' (' + syncSize(p.copyBytes) + ')' + (p.remove ? ' and remove ' + p.remove : ''));
+    pending === 0 ? 'Nothing to do' : 'Copy ' + (p.new + p.changed) + ' file' + (p.new + p.changed === 1 ? '' : 's') + ' (' + syncSize(p.copyBytes) + ')' + (p.remove ? ' and remove ' + p.remove + removeExtra(p.removeLyrics, p.removeCovers, p.removeFolders) : ''));
   const status = h('span', { id: 'sy-status', role: 'status' }, pending === 0 ? 'Nothing will be copied.' : 'Nothing has been copied yet.');
   go.addEventListener('click', async () => {
-    if (p.remove && !confirm('Remove ' + p.remove + ' file' + (p.remove === 1 ? '' : 's') + ' from the player? They are files Listwright copied that are no longer in your PC folders.')) return;
+    if (p.remove && !confirm('Remove ' + p.remove + ' track' + (p.remove === 1 ? '' : 's') + removeExtra(p.removeLyrics, p.removeCovers, p.removeFolders) + ' from the player? They are files Listwright copied or downloaded, and the tracks are no longer in your PC folders.')) return;
     go.disabled = true;
     try { await call('SyncStartWith', p.id, { lyrics: online && syncUI.opts.lyrics, cover: online && syncUI.opts.cover }); syncUI.showDone = false; showScreen('sync'); }
     catch (e) { go.disabled = false; status.textContent = msg(e); }
@@ -194,12 +196,24 @@ function syncRunning(main, content, live, st) {
   draw(st);
 }
 
+// "9 lyrics files, 2 covers, 3 empty folders": what goes along with the removed tracks.
+function removeBits(lyrics, covers, folders) {
+  const bits = [];
+  if (lyrics) bits.push(fmt(lyrics) + ' lyrics file' + (lyrics === 1 ? '' : 's'));
+  if (covers) bits.push(fmt(covers) + ' cover' + (covers === 1 ? '' : 's'));
+  if (folders) bits.push(fmt(folders) + ' empty folder' + (folders === 1 ? '' : 's'));
+  return bits.join(', ');
+}
+function removeExtra(lyrics, covers, folders) {
+  const b = removeBits(lyrics, covers, folders);
+  return b ? ' (+ ' + b + ')' : '';
+}
 function syncDone(content, st) {
   const r = st.result || {};
   const lines = [];
   if (r.copied) lines.push(fmt(r.copied) + ' new file' + (r.copied === 1 ? '' : 's') + ' copied');
   if (r.updated) lines.push(fmt(r.updated) + ' updated');
-  if (r.removed) lines.push(fmt(r.removed) + ' removed');
+  if (r.removed) lines.push(fmt(r.removed) + ' removed' + removeExtra(r.removedLyrics, r.removedCovers, r.removedFolders));
   if (r.skipped) lines.push(fmt(r.skipped) + ' left alone (changed on the player since the review)');
   if (r.failed) lines.push(fmt(r.failed) + ' failed');
   const head = r.cancelled ? 'Cancelled' : r.noSpace ? 'The player is full' : st.error ? 'Stopped' : 'Sync finished';

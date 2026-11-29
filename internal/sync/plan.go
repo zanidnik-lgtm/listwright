@@ -97,14 +97,19 @@ type Plan struct {
 	Libs     []string `json:"libs"`
 	Options  Options  `json:"options"`
 
-	New       int `json:"new"`
-	Changed   int `json:"changed"`
-	Present   int `json:"present"`
-	Foreign   int `json:"foreign"`
-	Remove    int `json:"remove"`    // files that will be removed (needs Options.Remove)
-	Removable int `json:"removable"` // files that could be removed: copied by Listwright, gone from the PC
-	Orphaned  int `json:"orphaned"`  // copied by Listwright from a folder that is no longer a library: never removed
-	Excluded  int `json:"excluded"`  // new or changed files the person deselected
+	New     int `json:"new"`
+	Changed int `json:"changed"`
+	Present int `json:"present"`
+	Foreign int `json:"foreign"`
+	Remove  int `json:"remove"` // files that will be removed (needs Options.Remove)
+	// What removing tracks also takes away: lyrics and covers Listwright fetched
+	// for them, and folders left empty. Counted from the same rules Run follows.
+	RemoveLyrics  int `json:"removeLyrics"`
+	RemoveCovers  int `json:"removeCovers"`
+	RemoveFolders int `json:"removeFolders"`
+	Removable     int `json:"removable"` // files that could be removed: copied by Listwright, gone from the PC
+	Orphaned      int `json:"orphaned"`  // copied by Listwright from a folder that is no longer a library: never removed
+	Excluded      int `json:"excluded"`  // new or changed files the person deselected
 
 	CopyBytes   int64  `json:"copyBytes"`
 	RemoveBytes int64  `json:"removeBytes"`
@@ -294,11 +299,18 @@ func Build(sc *Scan, root string, o Options, env Env) (*Plan, error) {
 		case sc.Incomplete:
 			p.RemoveBlocked = "part of the PC library could not be read, so a missing file might only be unreadable"
 		default:
+			var tracks []string
 			for _, it := range removals {
 				p.Remove++
 				p.RemoveBytes += it.Size
 				p.Items = append(p.Items, it)
+				if it.Kind == Audio {
+					tracks = append(tracks, it.Dest)
+				}
 			}
+			var lyr, cov []string
+			lyr, cov, p.RemoveFolders = tidyPlan(d, root, music, tracks)
+			p.RemoveLyrics, p.RemoveCovers = len(lyr), len(cov)
 		}
 	}
 
