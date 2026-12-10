@@ -4,7 +4,7 @@
 // file draws the review, asks for confirmation, and shows progress. Nothing is
 // copied until "Copy" is pressed, and nothing is removed unless the option is on.
 
-const syncUI = { seeded: false, opts: { art: true, embed: true, remove: false, lyrics: false, cover: false }, exclude: new Set(), study: null, root: '', plan: null, status: null, onStatus: null, hooked: false };
+const syncUI = { seeded: false, opts: { art: true, embed: true, remove: false, lyrics: false, cover: false }, study: null, root: '', plan: null, status: null, onStatus: null, hooked: false };
 
 function syncSize(n) {
   n = Number(n || 0);
@@ -35,9 +35,9 @@ async function viewSync(main, live) {
   }
   const c = current();
   const { content } = frame(main, c ? 'Sync music to ' + storageName(c) : 'Sync music',
-    storagePicker(() => { syncUI.plan = null; syncUI.exclude = new Set(); showScreen('sync'); }));
+    storagePicker(() => { syncUI.plan = null; showScreen('sync'); }));
   if (needStorage(content)) return;
-  if (syncUI.root !== state.root) { syncUI.root = state.root; syncUI.exclude = new Set(); syncUI.plan = null; }
+  if (syncUI.root !== state.root) { syncUI.root = state.root; syncUI.plan = null; }
   const st = await call('SyncStatus');
   if (!live()) return;
   if (syncUI.study && st.phase === 'idle' || (syncUI.study && st.phase === 'done')) return studyReview(main, content, syncUI.study);
@@ -50,7 +50,7 @@ async function syncPlan(main, content, live, rescan) {
   content.replaceChildren(busy(rescan ? 'Reading your PC folders again' : 'Comparing your PC folders with the player. A big library takes a minute.'));
   let p;
   try {
-    p = await call('SyncPlan', state.root, { art: syncUI.opts.art, embed: syncUI.opts.embed, remove: syncUI.opts.remove, exclude: [...syncUI.exclude], rescan });
+    p = await call('SyncPlan', state.root, { art: syncUI.opts.art, embed: syncUI.opts.embed, remove: syncUI.opts.remove, rescan });
   } catch (e) {
     if (!live()) return;
     content.replaceChildren(h('div', { class: 'err', role: 'alert' }, msg(e)),
@@ -61,8 +61,6 @@ async function syncPlan(main, content, live, rescan) {
   if (!live()) return;
   syncUI.plan = p;
   const redo = () => syncPlan(main, content, live, false);
-  let timer = 0;
-  const redoSoon = () => { clearTimeout(timer); timer = setTimeout(redo, 250); };
 
   // Where things go.
   const mapping = h('div', { class: 'card', style: 'padding:14px' }, h('span', { class: 'label' }, 'Where things go'),
@@ -87,9 +85,9 @@ async function syncPlan(main, content, live, rescan) {
     h('label', { class: 'opt' }, emb, h('span', null, h('b', null, 'Embed cover art in copies on the player (A55 shows embedded art only)'),
       h('small', null, 'Reported by A55 users, not confirmed by Sony: the player ignores cover.jpg and shows only art inside the file, as baseline JPEG or non-interlaced PNG (progressive JPEG does not show). For a track without usable art, whose album folder has a cover, Listwright puts a baseline JPEG (600 px at most) into the COPY on the player (FLAC, MP3, M4A). Your PC files are never changed, and only files Listwright copied are ever rewritten.' +
         (p.options.embed ? ' ' + p.embedTracks + ' track' + (p.embedTracks === 1 ? '' : 's') + ' in this plan have a cover to embed (up to ' + syncSize(p.embedBytes) + ' extra).' : '')))),
-    h('label', { class: 'opt' }, rem, h('span', null, h('b', null, 'Remove from the player what is no longer on the PC'),
+    h('label', { class: 'opt' }, rem, h('span', null, h('b', null, 'Remove from the player what is no longer on the PC or no longer ticked'),
       h('small', null, 'Off by default. Only files Listwright itself copied are ever removed, and only inside ' + p.musicDir + '/. Music you put on the player by hand is never touched.' +
-        (p.removable ? ' Right now ' + p.removable + ' copied file' + (p.removable === 1 ? ' is' : 's are') + ' gone from the PC.' : '')))),
+        (p.removable ? ' Right now ' + p.removable + ' copied file' + (p.removable === 1 ? ' is' : 's are') + ' gone from the PC or not ticked in the Library manager.' : '')))),
     h('label', { class: 'opt' }, lyr, h('span', null, h('b', null, 'Fetch missing lyrics for the albums being synced'),
       h('small', null, 'Off by default. After the copy, adds a .lrc next to each new track on the player (never the PC folders, never audio). ' + PRIVACY_TEXT))),
     h('label', { class: 'opt' }, cov, h('span', null, h('b', null, 'Fetch missing cover art for the albums being synced'),
@@ -113,37 +111,17 @@ async function syncPlan(main, content, live, rescan) {
       h('div', { class: 'meter', style: 'margin:6px 0', 'aria-label': used + '% of the free space' }, h('i', { style: 'width:' + used + '%;' + (p.fits ? '' : 'background:var(--tape)') })),
       h('div', { class: 'mono' }, 'copying ' + syncSize(p.copyBytes) + ' · ' + syncSize(p.free) + ' free')),
     p.foreign ? h('div', { class: 'note' }, 'Left alone: a file with the same name is already on the player, was not copied by Listwright and differs. It is never overwritten.') : null,
-    p.excluded ? h('div', { class: 'note', style: 'margin:4px 0 0' }, p.excluded + ' file' + (p.excluded === 1 ? '' : 's') + ' deselected below.') : null,
-    !p.fits ? h('div', { class: 'warnbox', style: 'margin-top:12px', role: 'alert', id: 'sy-nofit' }, h('span', { class: 'led warn', style: 'margin-top:6px' }),
+        !p.fits ? h('div', { class: 'warnbox', style: 'margin-top:12px', role: 'alert', id: 'sy-nofit' }, h('span', { class: 'led warn', style: 'margin-top:6px' }),
       h('div', null, h('b', null, 'This does not fit on the player.'),
-        h('div', { style: 'color:var(--ink2)' }, 'It needs ' + syncSize(p.need) + ' and ' + syncSize(p.free) + ' is free (with a small reserve). Deselect artists or albums below.'))) : null);
+        h('div', { style: 'color:var(--ink2)' }, 'It needs ' + syncSize(p.need) + ' and ' + syncSize(p.free) + ' is free (with a small reserve). Untick tracks in the Library manager.'))) : null);
 
-  // What to copy: artists and albums, deselectable.
-  const tree = h('div', { class: 'card lib', style: 'max-height:340px' });
-  const rows = h('div', { class: 'tree' });
-  const toggle = (key, on, albums) => {
-    if (on) { syncUI.exclude.delete(key); (albums || []).forEach(a => syncUI.exclude.delete(a.key)); } else syncUI.exclude.add(key);
-    redoSoon();
-  };
-  p.artists.forEach(a => {
-    const body = h('div', { hidden: a.albums.length < 1 || a.albums.length > 12 });
-    const arrow = h('span', { class: 'tw' }, body.hidden ? '▸' : '▾');
-    const box = h('input', { type: 'checkbox', class: 'sy-pick', 'aria-label': 'Copy ' + a.name, 'data-key': a.key, checked: !a.excluded, onchange: e => toggle(a.key, e.target.checked, a.albums) });
-    a.albums.forEach(al => body.append(h('label', { class: 't l1', style: 'cursor:pointer' },
-      h('input', { type: 'checkbox', class: 'sy-pick', 'aria-label': 'Copy ' + al.name, 'data-key': al.key, checked: !al.excluded, disabled: a.excluded, onchange: e => toggle(al.key, e.target.checked) }),
-      h('span', { class: 'grow' }, al.name), h('span', { class: 'tw' }, al.files + ' · ' + syncSize(al.bytes)))));
-    rows.append(h('div', null,
-      h('div', { class: 't', style: 'cursor:default' }, box,
-        h('button', { class: 'x', type: 'button', style: 'font-size:11px', 'aria-label': 'Show albums of ' + a.name, onclick: () => { body.hidden = !body.hidden; arrow.textContent = body.hidden ? '▸' : '▾'; } }, arrow),
-        h('b', { class: 'grow' }, a.name), h('span', { class: 'tw' }, a.files + ' file' + (a.files === 1 ? '' : 's') + ' · ' + syncSize(a.bytes))),
-      body));
-  });
-  tree.append(rows);
-  const all = on => { syncUI.exclude = new Set(on ? [] : p.artists.map(a => a.key)); redo(); };
-  const picker = p.artists.length ? h('div', { class: 'col' },
-    h('div', { style: 'display:flex;gap:10px;align-items:center' }, h('span', { class: 'label' }, 'What to copy'), h('span', { class: 'sp' }),
-      h('button', { class: 'btn', type: 'button', onclick: () => all(true) }, 'Select all'), h('button', { class: 'btn', type: 'button', onclick: () => all(false) }, 'Select none')),
-    tree) : null;
+  // What to copy: the tick-to-send selection, edited in the Library manager.
+  const picker = h('div', { class: 'card', id: 'sy-selection', style: 'padding:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap' },
+    h('div', { style: 'flex:1;min-width:240px' }, h('span', { class: 'label' }, 'What to copy'),
+      h('div', { style: 'margin-top:6px' }, h('b', { id: 'sy-selected' }, fmt(p.selected) + ' track' + (p.selected === 1 ? '' : 's') + ' selected'),
+        p.unselected ? ' · ' + fmt(p.unselected) + ' on the PC not ticked' : ''),
+      h('div', { class: 'note', style: 'margin:4px 0 0' }, 'Only ticked tracks are sent. Music that appears on the PC starts unticked.' + (p.excluded ? ' ' + p.excluded + ' ticked track' + (p.excluded === 1 ? ' is' : 's are') + ' held back by an old artist/album exclusion.' : ''))),
+    h('button', { class: 'btn', type: 'button', id: 'sy-open-library', onclick: () => { lm.mode = 'pc'; showScreen('pclib'); } }, 'Choose tracks in the Library manager'));
 
   // The list.
   const sym = { new: ['+', 'add-c', 'new'], changed: ['~', 'upd-c', 'update'], remove: ['−', 'upd-c', 'remove'], foreign: ['≠', 'same-c', 'left alone'] };
@@ -160,7 +138,7 @@ async function syncPlan(main, content, live, rescan) {
     pending === 0 ? 'Nothing to do' : 'Copy ' + (p.new + p.changed) + ' file' + (p.new + p.changed === 1 ? '' : 's') + ' (' + syncSize(p.copyBytes) + ')' + (p.remove ? ' and remove ' + p.remove + removeExtra(p.removeLyrics, p.removeCovers, p.removeFolders) : ''));
   const status = h('span', { id: 'sy-status', role: 'status' }, pending === 0 ? 'Nothing will be copied.' : 'Nothing has been copied yet.');
   go.addEventListener('click', async () => {
-    if (p.remove && !confirm('Remove ' + p.remove + ' track' + (p.remove === 1 ? '' : 's') + removeExtra(p.removeLyrics, p.removeCovers, p.removeFolders) + ' from the player? They are files Listwright copied or downloaded, and the tracks are no longer in your PC folders.')) return;
+    if (p.remove && !confirm('Remove ' + p.remove + ' track' + (p.remove === 1 ? '' : 's') + removeExtra(p.removeLyrics, p.removeCovers, p.removeFolders) + ' from the player? They are files Listwright copied or downloaded, and the tracks are gone from your PC folders or no longer ticked.')) return;
     go.disabled = true;
     try { await call('SyncStartWith', p.id, { lyrics: online && syncUI.opts.lyrics, cover: online && syncUI.opts.cover }); syncUI.showDone = false; showScreen('sync'); }
     catch (e) { go.disabled = false; status.textContent = msg(e); }

@@ -39,6 +39,13 @@ func TestSyncThroughTheBindings(t *testing.T) {
 	if err := a.SyncStart("not-a-plan"); err == nil {
 		t.Fatal("started a plan that was never reviewed")
 	}
+	// First run: the selection starts as what is on the player (nothing), so nothing is sent until it is ticked.
+	if pv, err := a.SyncPlan(player, SyncIn{}); err != nil || pv.New != 0 || pv.Unselected != 1 {
+		t.Fatalf("first run must not send untouched music: %+v %v", pv, err)
+	}
+	if err := a.PcSaveSelection([]string{"Artist/Album/1.mp3"}); err != nil {
+		t.Fatal(err)
+	}
 	pv, err := a.SyncPlan(player, SyncIn{})
 	if err != nil || pv.New != 1 || len(pv.List) != 1 {
 		t.Fatalf("%+v %v", pv, err)

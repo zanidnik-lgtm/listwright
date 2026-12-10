@@ -121,6 +121,7 @@ func TestSyncCanFetchLyricsForTheAlbumsItCopied(t *testing.T) {
 	if _, err := a.AddLibraryFolderPath(lib); err != nil {
 		t.Fatal(err)
 	}
+	a.PcSaveSelection([]string{"Art/Al/01.mp3"}) // tick to send: only ticked tracks are copied
 	pv, err := a.SyncPlan(player, SyncIn{})
 	if err != nil {
 		t.Fatal(err)

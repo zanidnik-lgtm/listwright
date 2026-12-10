@@ -85,6 +85,7 @@ let renderId = 0; // a screen render that finds a newer renderId stops
 const SCREENS = [
   ['device', 'Device'],
   ['library', 'Library'],
+  ['pclib', 'Library manager'],
   ['smart', 'Smart playlists'],
   ['manual', 'Manual playlists'],
   ['taste', 'From your taste'],
@@ -122,7 +123,7 @@ function showScreen(screen) {
   const main = document.getElementById('main');
   const my = ++renderId;
   main.replaceChildren();
-  const fn = { device: viewDevice, library: viewLibrary, smart: viewSmart, manual: viewManual, taste: viewTaste, sync: viewSync, extras: viewExtras, write: viewWrite, mods: viewMods, probe: viewProbe, settings: viewSettings }[screen];
+  const fn = { device: viewDevice, library: viewLibrary, pclib: viewLibraryManager, smart: viewSmart, manual: viewManual, taste: viewTaste, sync: viewSync, extras: viewExtras, write: viewWrite, mods: viewMods, probe: viewProbe, settings: viewSettings }[screen];
   fn(main, () => my === renderId).catch(e => {
     if (my === renderId) main.replaceChildren(h('div', { class: 'content' }, h('div', { class: 'err', role: 'alert' }, msg(e))));
   });

@@ -22,6 +22,13 @@ type syncState struct {
 	job     *syncJob
 	last    SyncStatus
 
+	// The PC library page: tags read once per scan, and the lock that keeps the
+	// saved selection from being written by two calls at once.
+	selMu  sync.Mutex
+	pcFor  *musicsync.Scan
+	pcRows []pcRow
+	pcProb int
+
 	// "Lyrics & art" shares the job slot with the sync: only one writer at a time.
 	exPending map[string]*extras.Plan
 	exLast    ExtrasStatus
@@ -153,26 +160,17 @@ func (a *App) SyncPlan(root string, in SyncIn) (*SyncPlanView, error) {
 	if err := a.writeBlocked(root); err != nil {
 		return nil, err
 	}
-	st, err := a.cfg.LoadSettings()
+	sc, err := a.pcScan(in.Rescan)
 	if err != nil {
 		return nil, err
 	}
-	if len(st.LibraryFolders) == 0 {
-		return nil, errors.New("choose a PC library folder in Settings first")
+	// Tick to send: only the saved selection is synced. The first time, it is
+	// what the player already holds (so nothing changes until it is edited).
+	sel, _, err := a.selection(sc, root)
+	if err != nil {
+		return nil, err
 	}
-	key := strings.Join(st.LibraryFolders, "\x00")
-	a.sy.mu.Lock()
-	sc := a.sy.scan
-	if in.Rescan || sc == nil || a.sy.scanKey != key {
-		a.sy.mu.Unlock()
-		sc, err = musicsync.ScanLibraries(st.LibraryFolders)
-		if err != nil {
-			return nil, err
-		}
-		a.sy.mu.Lock()
-		a.sy.scan, a.sy.scanKey = sc, key
-	}
-	a.sy.mu.Unlock()
+	in.Options.Selective, in.Options.Include = true, sel
 
 	p, err := musicsync.Build(sc, root, in.Options, musicsync.DefaultEnv())
 	if err != nil {
@@ -221,7 +219,7 @@ func (a *App) SyncStartWith(id string, ex ExtrasRun) error {
 	}
 	if !p.Fits {
 		a.sy.mu.Unlock()
-		return errors.New("the plan does not fit on the player: deselect some artists or albums")
+		return errors.New("the plan does not fit on the player: untick some tracks in the PC library")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	a.sy.job = &syncJob{root: p.Root, cancel: cancel}

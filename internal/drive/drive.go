@@ -9,10 +9,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/zanidnik-lgtm/listwright/internal/library"
 )
 
 // ManifestName is the file at the drive root listing what Listwright wrote.
@@ -202,6 +205,9 @@ func safeRel(rel string) bool {
 	return true
 }
 
+// SafeRel is safeRel for callers outside the package.
+func SafeRel(rel string) bool { return safeRel(rel) }
+
 // musicRel is safeRel plus: the path lies inside the MUSIC folder or the
 // LEARNING folder (Language Study), any capitalisation. Nothing outside those
 // two is ever recorded or removed.
@@ -269,6 +275,75 @@ func (d *Drive) RemoveMusic(rel string) error {
 	}
 	delete(d.music, k)
 	return nil
+}
+
+// DeleteMusicByUser deletes one audio file that the person chose to delete,
+// whoever put it on the player (Sony's own music and files copied by hand
+// included). It is a deliberate, narrow exception to "Listwright only removes
+// what it wrote", and nothing but the Library page's "Delete from player" may
+// call it: sync and every other path use RemoveMusic, which keeps the old rule.
+//
+// What it refuses: a path that is not a plain path inside the storage (absolute,
+// "..", a drive letter, backslashes), anything whose extension is not audio, a
+// link (the file or any folder above it), anything that is not a regular file,
+// and the manifest. The record of a file Listwright copied is dropped; the change
+// reaches the manifest at the next Flush. A file that is already gone is not an error.
+func (d *Drive) DeleteMusicByUser(rel string) error {
+	if !safeRel(rel) {
+		return fmt.Errorf("%q is not a path inside the storage", rel)
+	}
+	rel = clean(rel)
+	if !library.AudioExt[strings.ToLower(filepath.Ext(rel))] {
+		return fmt.Errorf("%s is not an audio file: only audio can be deleted here", rel)
+	}
+	if strings.EqualFold(rel, ManifestName) {
+		return errors.New("the manifest is not a music file")
+	}
+	// No link anywhere on the way: the delete must land inside this storage.
+	cur := d.Root
+	segs := strings.Split(rel, "/")
+	for i, seg := range segs {
+		cur = filepath.Join(cur, seg)
+		fi, err := os.Lstat(cur)
+		if errors.Is(err, os.ErrNotExist) {
+			delete(d.music, key(rel))
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if fi.Mode()&os.ModeSymlink != 0 || (i < len(segs)-1 && !fi.IsDir()) || (i == len(segs)-1 && !fi.Mode().IsRegular()) {
+			return fmt.Errorf("%s is a link or not a plain file: left alone", rel)
+		}
+	}
+	if err := os.Remove(cur); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	delete(d.music, key(rel))
+	return nil
+}
+
+// PruneEmptyDirs removes dir (relative to the root) if it is empty, then each
+// parent in turn, stopping at the first folder that is not empty. Only folders
+// strictly inside the folder under (the music folder, relative to the root) are
+// ever removed: never under itself, never the storage root. It returns how many
+// folders it removed. A folder that is a link is left alone.
+func (d *Drive) PruneEmptyDirs(under, dir string) int {
+	under, dir = strings.Trim(clean(under), "/"), strings.Trim(clean(dir), "/")
+	if under == "" || !safeRel(under) || !safeRel(dir) {
+		return 0
+	}
+	n := 0
+	for strings.HasPrefix(strings.ToLower(dir), strings.ToLower(under)+"/") {
+		full := filepath.Join(d.Root, filepath.FromSlash(dir))
+		fi, err := os.Lstat(full)
+		if err != nil || !fi.IsDir() || fi.Mode()&os.ModeSymlink != 0 || os.Remove(full) != nil { // os.Remove fails on a folder with anything in it
+			break
+		}
+		n++
+		dir = path.Dir(dir)
+	}
+	return n
 }
 
 // Flush writes the manifest to the drive.

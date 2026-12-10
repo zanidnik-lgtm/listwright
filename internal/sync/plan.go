@@ -58,6 +58,15 @@ type Options struct {
 	// Embed puts the album's cover inside each copy that has no usable art of its
 	// own (see internal/artembed). The PC original is never changed.
 	Embed bool `json:"embed"`
+	// Selective turns on "tick to send": only the tracks in Include are synced.
+	// Include holds library-relative paths (forward slashes, matched without case).
+	// A PC track that is not in Include is never copied, and one Listwright copied
+	// earlier is treated like a file gone from the PC: removed only when Remove is
+	// on, and only because the drive's record says Listwright wrote it. A cover is
+	// kept for as long as some ticked track sits in its folder. Exclude still works
+	// on top of this. The window fills both fields from the saved selection.
+	Selective bool     `json:"-"`
+	Include   []string `json:"-"`
 }
 
 // Item is one file in a plan.
@@ -116,6 +125,9 @@ type Plan struct {
 	Removable     int `json:"removable"` // files that could be removed: copied by Listwright, gone from the PC
 	Orphaned      int `json:"orphaned"`  // copied by Listwright from a folder that is no longer a library: never removed
 	Excluded      int `json:"excluded"`  // new or changed files the person deselected
+	// With Options.Selective: PC tracks that are ticked, and PC tracks that are not.
+	Selected   int `json:"selected"`
+	Unselected int `json:"unselected"`
 
 	CopyBytes   int64  `json:"copyBytes"`
 	RemoveBytes int64  `json:"removeBytes"`
@@ -220,10 +232,33 @@ func Build(sc *Scan, root string, o Options, env Env) (*Plan, error) {
 	groups := map[string]*Artist{}
 	var order []string
 
+	var ticked, tickedDirs map[string]bool
+	if o.Selective {
+		ticked = Ticked(o.Include)
+		tickedDirs = map[string]bool{} // folders that hold at least one ticked track
+		for _, s := range sc.Files {
+			if s.Kind == Audio && ticked[lk(s.Rel)] {
+				tickedDirs[dirKey(s.Rel)] = true
+			}
+		}
+	}
+
 	for _, s := range sc.Files {
 		dest := music + "/" + s.Rel
-		desired[lk(dest)] = true
-		if s.Kind == Art && !o.Art {
+		unticked := o.Selective && ((s.Kind == Audio && !ticked[lk(s.Rel)]) || (s.Kind == Art && !tickedDirs[dirKey(s.Rel)]))
+		if o.Selective && s.Kind == Audio {
+			if unticked {
+				p.Unselected++
+			} else {
+				p.Selected++
+			}
+		}
+		// An unticked file is not "wanted": if Listwright copied it before, it is
+		// a removal candidate below, like a file that is gone from the PC.
+		if !unticked {
+			desired[lk(dest)] = true
+		}
+		if unticked || (s.Kind == Art && !o.Art) {
 			continue
 		}
 		full := filepath.Join(root, filepath.FromSlash(dest))
