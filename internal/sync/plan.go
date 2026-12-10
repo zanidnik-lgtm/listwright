@@ -262,7 +262,7 @@ func Build(sc *Scan, root string, o Options, env Env) (*Plan, error) {
 			ak, bk := groupKeys(s.Rel)
 			a := groups[lk(ak)]
 			if a == nil {
-				a = &Artist{Key: ak, Name: ak}
+				a = &Artist{Key: ak, Name: ak, Albums: []Album{}} // never null in JSON: the review screen reads albums.length
 				if ak == LooseKey {
 					a.Name = "(files directly in the library folder)"
 				}

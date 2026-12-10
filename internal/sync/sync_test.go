@@ -2,6 +2,7 @@ package sync
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"sort"
@@ -621,5 +622,24 @@ func TestGroupsListWhatCanBeDeselected(t *testing.T) {
 	p = r.plan(Options{Exclude: []string{"Radiohead/In Rainbows"}})
 	if p.New != 2 || p.Excluded != 1 || p.CopyBytes != 3 {
 		t.Fatalf("plan %+v", p)
+	}
+}
+
+// An artist with no album folder (or files loose in the library folder) must
+// still send "albums":[] to the window: the review screen reads albums.length.
+func TestArtistsWithoutAlbumsSendAnEmptyAlbumList(t *testing.T) {
+	r := newRig(t)
+	put(t, filepath.Join(r.lib, "loose.flac"), "a")
+	put(t, filepath.Join(r.lib, "Artist", "single.flac"), "b")
+	p := r.plan(Options{})
+	if len(p.Artists) != 2 {
+		t.Fatalf("artists %+v", p.Artists)
+	}
+	b, err := json.Marshal(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), `"albums":null`) {
+		t.Fatalf("albums is null in %s", b)
 	}
 }
