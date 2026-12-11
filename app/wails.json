@@ -8,7 +8,7 @@
   "author": { "name": "Listwright contributors" },
   "info": {
     "productName": "Listwright",
-    "productVersion": "0.1.0",
+    "productVersion": "0.1.1",
     "comments": "Playlists for Sony NW-A50-series players. MIT licence. Not affiliated with Sony."
   }
 }
