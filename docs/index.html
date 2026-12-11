@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listwright — playlists, sync and library tools for the Sony NW-A55 / A50-series Walkman</title>
+<meta name="description" content="Listwright is a free, open-source Windows app for the Sony NW-A55 / NW-A50-series Walkman: smart and manual playlists, music sync, lyrics and covers, Language Study, Last.fm scrobble upload and a guide to the community mods.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d4ed8'/%3E%3Crect x='7' y='9' width='18' height='3' rx='1.5' fill='%23fff'/%3E%3Crect x='7' y='15' width='14' height='3' rx='1.5' fill='%23fff'/%3E%3Crect x='7' y='21' width='10' height='3' rx='1.5' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --ink: #18181b; --ink2: #52525b; --line: #e4e4e7;
+    --accent: #1d4ed8; --accent-ink: #ffffff; --soft: #eef2ff; --warn: #fff7ed; --warn-line: #fdba74;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111113; --card: #1a1a1d; --ink: #f4f4f5; --ink2: #a1a1aa; --line: #2e2e33;
+      --accent: #60a5fa; --accent-ink: #0b1220; --soft: #172033; --warn: #2a1f12; --warn-line: #9a5b1c;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  a { color: var(--accent); }
+  code, pre { font-family: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace; font-size: .92em; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header.top { border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--ink); text-decoration: none; }
+  .brand svg { width: 28px; height: 28px; flex: none; }
+  nav a { color: var(--ink2); text-decoration: none; margin-left: 20px; font-size: 15px; }
+  nav a:hover { color: var(--ink); }
+  .hero { padding: 72px 0 56px; }
+  .hero h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.1; margin: 0 0 16px; letter-spacing: -.02em; }
+  .hero h1 span { display: block; font-size: .5em; font-weight: 600; color: var(--ink2); letter-spacing: 0; margin-top: 10px; line-height: 1.3; }
+  .hero p.lead { font-size: 19px; color: var(--ink2); max-width: 62ch; margin: 0 0 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn { display: inline-block; padding: 13px 22px; border-radius: 10px; font-weight: 650; text-decoration: none; border: 1px solid var(--line); color: var(--ink); background: var(--card); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn:hover { filter: brightness(1.06); }
+  .small { font-size: 14px; color: var(--ink2); }
+  .note { background: var(--warn); border: 1px solid var(--warn-line); border-radius: 10px; padding: 14px 18px; margin-top: 24px; max-width: 70ch; font-size: 15px; }
+  section { padding: 48px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 28px; margin: 0 0 8px; letter-spacing: -.01em; }
+  section > .wrap > p.sub { color: var(--ink2); margin: 0 0 28px; max-width: 70ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  .card p { margin: 0; color: var(--ink2); font-size: 15px; }
+  .principles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 8px; }
+  .principles div { background: var(--soft); border-radius: 10px; padding: 14px 16px; font-size: 15px; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 0 0 16px; }
+  ul.credits { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  ul.credits li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+  ul.credits b { display: block; }
+  .love { font-size: 20px; font-weight: 650; margin: 28px 0 0; }
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--ink2); font-size: 14px; }
+  footer p { margin: 4px 0; }
+  @media (max-width: 640px) {
+    nav { display: none; }
+    .hero { padding: 48px 0 40px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1d4ed8"/><rect x="7" y="9" width="18" height="3" rx="1.5" fill="#fff"/><rect x="7" y="15" width="14" height="3" rx="1.5" fill="#fff"/><rect x="7" y="21" width="10" height="3" rx="1.5" fill="#fff"/></svg>
+      Listwright
+    </a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a href="#source">Build from source</a>
+      <a href="#community">Community</a>
+      <a href="https://github.com/zanidnik-lgtm/listwright">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wrap">
+      <h1>Listwright<span>Playlists, sync and library tools for the Sony NW-A55 / A50-series Walkman</span></h1>
+      <p class="lead">The NW-A55 can add tracks to a playlist one at a time, but it has no rule-based playlists. Listwright makes them on your computer: “all jazz from the 60s”, “recently added”, “hi-res only”. It also syncs your music, fills in lyrics and covers, and keeps track of what it put on the player. Free and open source (MIT).</p>
+      <div class="cta" id="download">
+        <a class="btn primary" href="https://github.com/zanidnik-lgtm/listwright/releases/latest">Download for Windows</a>
+        <a class="btn" href="#source">Build from source</a>
+        <span class="small">Windows 10/11, 64-bit · one .exe, no installer</span>
+      </div>
+      <div class="note">
+        <b>The .exe is not code-signed,</b> so Windows SmartScreen will warn the first time you run it. Choose <b>More info → Run anyway</b>. If you would rather not, build it yourself from the source below.
+      </div>
+      <div class="note">
+        <b>Early release.</b> Listwright works on the player's storage as a plain USB drive and has been tested on simulated drives; it has not yet been run on a real player, and the exact playlist format the A50 firmware accepts is not yet verified. The built-in <b>format probe</b> answers that on your own player: if you own one, running it and reporting what you see is the most useful thing you can contribute.
+      </div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>What it does</h2>
+      <p class="sub">A desktop window (and a command-line tool) for everything the player can't do on its own. Nothing is written to the player without a review screen first.</p>
+      <div class="grid">
+        <div class="card"><h3>Library manager</h3><p>Your PC library and the player's files in one browser, by artist and album. On the PC side, tick what to send; on the player side, tick what to delete from the player, with a confirmation.</p></div>
+        <div class="card"><h3>Smart playlists</h3><p>Rules on title, artist, album, genre, format, year and date added, with a live match count. Search ignores case and accents: <code>bjork</code> finds Björk.</p></div>
+        <div class="card"><h3>Manual playlists</h3><p>Drag tracks, albums or artists across, reorder, and keep within the player's 999-track limit. Import a playlist already on the player as an editable copy.</p></div>
+        <div class="card"><h3>Format probe</h3><p>Writes ten test playlists in different spellings plus an answer sheet, so you can see which format your player accepts, then removes them again.</p></div>
+        <div class="card"><h3>Music sync</h3><p>Mirror one or more PC music folders to the player with a plan first: new, changed, already there and left alone. Checks free space, never overwrites a file it didn't copy, and can embed cover art the player will actually show.</p></div>
+        <div class="card"><h3>Lyrics and covers</h3><p>Adds synced <code>.lrc</code> lyrics from LRCLIB and missing covers from MusicBrainz / Cover Art Archive, next to the music. Off until you turn it on; it never re-tags or deletes an audio file. Plus a read-only art and lyrics check.</p></div>
+        <div class="card"><h3>Language Study</h3><p>Send a track, album or artist to the player's <code>LEARNING/</code> folder through the same review as sync.</p></div>
+        <div class="card"><h3>Last.fm scrobble upload</h3><p>If you run the scrobbler mod, send the plays in its <code>.scrobbler.log</code> to Last.fm with your own API account, then archive the log.</p></div>
+        <div class="card"><h3>From your taste</h3><p>Build playlists from a pasted tracklist or a CSV export, matched to the music you already own: fully offline, or expanded with Last.fm's similar artists (only artist names are sent).</p></div>
+        <div class="card"><h3>Mods page</h3><p>One card per community mod (wampy, the scrobbler, Walkman One): what it does, its drawbacks, and whether it's detected. Links and settings backup only; Listwright never downloads or runs an installer.</p></div>
+        <div class="card"><h3>Device status</h3><p>Each storage's used and free space split into music, playlists, <code>LEARNING</code> and other, plus the firmware tag and battery as far as Windows can report them.</p></div>
+        <div class="card"><h3>Preview playback</h3><p>Listen to a track or a whole list before it goes on the player (MP3, AAC, FLAC, WAV, OGG/Opus).</p></div>
+      </div>
+      <h2 style="margin-top:40px;font-size:22px">How it behaves</h2>
+      <div class="principles">
+        <div>Never touches the player's firmware or database.</div>
+        <div>Never overwrites a playlist or file it did not write; everything it writes is recorded in <code>.listwright.json</code>.</div>
+        <div>Every online service is off until you switch it on, and each says exactly what it sends.</div>
+        <div>No AI model anywhere, and Listwright ships no API keys (Last.fm uses a free key of your own).</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="source">
+    <div class="wrap">
+      <h2>Build from source</h2>
+      <p class="sub">Needs Go 1.22 or later. The desktop window also needs the <a href="https://github.com/wailsapp/wails">Wails v2</a> CLI.</p>
+<pre>git clone https://github.com/zanidnik-lgtm/listwright.git
+cd listwright
+go test ./...
+go build -o listwright.exe ./cmd/listwright   # command-line tool
+cd app &amp;&amp; wails build                         # desktop window: app/build/bin/Listwright.exe</pre>
+      <p class="small">The command-line tool: <code>listwright scan E:\</code>, <code>probe</code>, <code>build E:\ rules.json</code>, <code>clean</code>; add <code>--dry-run</code> to see what it would do. See the <a href="https://github.com/zanidnik-lgtm/listwright#readme">README</a> for the details.</p>
+    </div>
+  </section>
+
+  <section id="community">
+    <div class="wrap">
+      <h2>Built alongside the A55 community</h2>
+      <p class="sub">The NW-A55 has a small, generous scene of people who keep it alive years after release. Listwright links to and credits their work; it does not ship any of their code.</p>
+      <ul class="credits">
+        <li><b><a href="https://github.com/unknown321/wampy">wampy</a> by unknown321</b>A mod for the A50 series that adds skinnable players (Winamp, cassette and reel-to-reel skins) and extra audio features on top of the stock firmware.</li>
+        <li><b><a href="https://github.com/unknown321/scrobbler">scrobbler</a> by unknown321</b>Writes the <code>.scrobbler.log</code> that Listwright's scrobble upload reads.</li>
+        <li><b><a href="https://www.mrwalkman.com">Walkman One</a> by MrWalkman</b>A firmware-level modification for the A30/A40/A50 series: alternative sound signatures and region change, with a way back to stock.</li>
+        <li><b><a href="https://www.rockbox.org/wiki/SonyNWDestTool">scsitool</a> from the Rockbox project</b>The community's tool for talking to Sony NW players over USB.</li>
+      </ul>
+      <p class="love">Spread the love for the A55.</p>
+      <p class="small">Bug reports, probe results from real players and pull requests are welcome on <a href="https://github.com/zanidnik-lgtm/listwright/issues">GitHub</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Listwright is free and open-source software under the MIT licence. <a href="https://github.com/zanidnik-lgtm/listwright">Source on GitHub</a>.</p>
+    <p>Not affiliated with or endorsed by Sony. Walkman is a trademark of Sony Group Corporation.</p>
+  </div>
+</footer>
+
+</body>
+</html>

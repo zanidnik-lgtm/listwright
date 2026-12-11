@@ -1,5 +1,10 @@
 # Listwright
 
+**Website:** <https://zanidnik-lgtm.github.io/listwright/> ·
+**[Download for Windows](https://github.com/zanidnik-lgtm/listwright/releases/latest)**
+(64-bit; the .exe is not code-signed, so Windows SmartScreen warns on first
+run: choose *More info → Run anyway*, or build it yourself, see below).
+
 Smart and manual playlists for the **Sony NW-A50 series** (NW-A55, NW-A56,
 NW-A57), made on your computer. The player can add tracks to a playlist one at
 a time, but it has no rule-based playlists ("all jazz from the 60s",
