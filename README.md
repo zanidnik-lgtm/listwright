@@ -10,6 +10,9 @@ NW-A57), made on your computer. The player can add tracks to a playlist one at
 a time, but it has no rule-based playlists ("all jazz from the 60s",
 "recently added", "hi-res only"). Listwright adds them.
 
+**Tested on the NW-A55 only.** Other NW-A50-series models (A56, A57) share its
+firmware but are untested. [Reports welcome](https://github.com/zanidnik-lgtm/listwright/issues).
+
 It works on the player's storage as a plain USB drive. It never touches the
 player's firmware or database, and it never overwrites a playlist it did not
 write.
@@ -19,8 +22,9 @@ write.
 
 ## Status
 
-Early. The command-line tool and the desktop window (below) work on fake
-drives; nothing has been run on a real player yet.
+Early. The command-line tool and the desktop window (below) were built and
+tested on fake drives; the playlist format was then checked on a real NW-A55
+with the format probe on 2026-12-11.
 
 **The exact playlist format the A50 firmware accepts is not yet verified on a
 device.** Sony's help guide confirms the following:
