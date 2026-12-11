@@ -26,8 +26,9 @@ Early. The command-line tool and the desktop window (below) were built and
 tested on fake drives; the playlist format was then checked on a real NW-A55
 with the format probe on 2026-12-11.
 
-**The exact playlist format the A50 firmware accepts is not yet verified on a
-device.** Sony's help guide confirms the following:
+**The exact playlist format the A50 firmware accepts has been checked on one
+device only, an NW-A55 (with the probe, 2026-12-11).** Sony's help guide
+confirms the following:
 
 - the player reads m3u playlists
 - a playlist holds at most 999 tracks

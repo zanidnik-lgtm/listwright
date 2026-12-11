@@ -143,6 +143,9 @@
     .js .vfd.boot .readout { animation-delay: .3s; }
     @keyframes vfd-on { 0% { opacity: 0; } 30% { opacity: .55; } 45% { opacity: .1; } 60%, 100% { opacity: 1; } }
   }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
 
   /* The real app, in a window */
   .window {
@@ -442,7 +445,7 @@
             <li>Sign in to Last.fm, or create an account.</li>
             <li>Open <a href="https://www.last.fm/api/account/create">last.fm/api/account/create</a>.</li>
             <li>Application name: <code>Listwright</code>. Description: anything, for example “playlists for my own music”. Leave the callback URL and the homepage empty.</li>
-            <li>Copy the <b>API key</b> into Listwright's Settings (or the setup wizard). <i>Test key</i> makes one request to Last.fm, and only when you press it.</li>
+            <li>Copy the <b>API key</b> into Listwright's Settings, or into the setup wizard, whose <i>Test key</i> makes one request to Last.fm, and only when you press it.</li>
             <li>To send plays as well, paste the <b>shared secret</b> next to the key and press <i>Connect Last.fm</i>. Approve Listwright on the Last.fm page that opens in your browser, then press <i>I’ve approved it</i>. Listwright never asks for your Last.fm password.</li>
           </ol>
           <p class="lf-terms">Check Last.fm's <a href="https://www.last.fm/api/tos">API terms</a> first. As of 11 December 2026 they limit the API to small, non-commercial, personal projects, and require an active Last.fm Pro account for any use other than scrobbling, which includes the similar-artists lookups.</p>
@@ -460,7 +463,7 @@
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-4-4m4 4 4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Download Listwright 0.1.0
         </a>
-        <p class="meta">The release notes for each version are on <a href="https://github.com/zanidnik-lgtm/listwright/releases/latest">GitHub</a>.</p>
+        <p class="meta">The download comes from the project's <a href="https://github.com/zanidnik-lgtm/listwright/releases/latest">releases page on GitHub</a>.</p>
       </div>
       <div class="notes">
         <div class="note"><p><strong>The .exe is not code-signed,</strong> so Windows SmartScreen will warn the first time you run it. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. If you would rather not, build it yourself from the source below.</p></div>
