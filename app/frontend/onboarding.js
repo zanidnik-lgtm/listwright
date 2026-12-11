@@ -153,7 +153,7 @@ function obOnline() {
     lf.testing = false; testBtn.disabled = false; show();
   } }, 'Test key');
   const lfExtra = lf.on ? h('div', { class: 'ob-how' },
-    h('div', null, 'To get a free key (you need a Last.fm account):'),
+    h('div', null, 'To get a key (you need a Last.fm account). Taste playlists use Last.fm’s similar-artists data, which Last.fm’s API terms (last.fm/api/tos) reserve for Pro subscribers; scrobble upload works with a free account.'),
     h('ol', null,
       h('li', null, 'Open ', h('button', { class: 'ob-link', type: 'button', id: 'ob-lfopen', onclick: () => openExternal(LASTFM_KEY_URL) }, LASTFM_KEY_URL), ' in your browser.'),
       h('li', null, 'Application name: ', h('b', null, 'Listwright'), '. Description: anything, for example “playlists for my own music”.'),

@@ -103,7 +103,7 @@ async function viewSettings(main, live) {
       setupCard,
       h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
         h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Last.fm'),
-        h('div', { class: 'note', style: 'margin:0' }, 'Only the From your taste screen uses this, and only if you choose the Last.fm engine. Make a free key at last.fm/api and paste it here. Listwright ships none. The key is stored in your Listwright settings folder on this computer, and only artist names are ever sent to Last.fm.'),
+        h('div', { class: 'note', style: 'margin:0' }, 'The From your taste screen uses this, only if you choose the Last.fm engine, and so does sending plays (below). Make a key at last.fm/api and paste it here. Listwright ships none. Scrobble upload works with a free Last.fm account. Taste playlists use Last.fm’s similar-artists data, which Last.fm’s API terms (last.fm/api/tos) reserve for Pro subscribers. The key is stored in your Listwright settings folder on this computer, and only artist names are ever sent to Last.fm.'),
         h('div', null, h('button', { class: 'btn', type: 'button', id: 'openfolder', onclick: async () => {
           try { await call('OpenSettingsFolder'); } catch (e) { status.textContent = ''; alert(msg(e)); }
         } }, 'Open folder')),

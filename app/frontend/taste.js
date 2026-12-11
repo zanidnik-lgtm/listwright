@@ -42,7 +42,7 @@ async function viewTaste(main, live) {
     h('span', null, h('b', null, title), h('small', null, sub)));
   const eng = h('div', { class: 'eng', role: 'radiogroup', 'aria-label': 'Matching engine' },
     radio('offline', 'Offline', 'Match artists and tracks you already own. Nothing leaves this computer.'),
-    radio('lastfm', 'Last.fm similar artists', 'Needs internet and your own free Last.fm API key (Settings). Finds artists close to your seeds that you own.'));
+    radio('lastfm', 'Last.fm similar artists', 'Needs internet and your own Last.fm API key (Settings). Last.fm’s API terms reserve its similar-artists data for Pro subscribers. Finds artists close to your seeds that you own.'));
   const privacy = h('div', { class: 'note', style: 'margin:0' }, h('b', null, 'Privacy. '),
     'Offline sends nothing anywhere. With Last.fm, only artist names are sent to Last.fm. Track titles, file paths, your library and your playlists stay on this computer. Your key is stored here only. Listwright does not connect to Spotify and uses no AI model.');
 

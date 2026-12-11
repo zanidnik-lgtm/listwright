@@ -222,6 +222,7 @@
   .steps li::before { content: counter(step); position: absolute; left: 0; font: 400 15px/1.6 var(--f-mono); color: var(--amber); }
   .steps b, .steps i { color: var(--ink); }
   .steps i { font-style: normal; font-weight: 600; }
+  .lf-terms strong { color: var(--ink); }
   .lf-terms { margin: 20px 0 0; padding: 16px 20px; border-radius: 8px; background: var(--face); border: 1px solid var(--line); border-left: 3px solid var(--amber); font-size: 15px; color: var(--ink-2); }
 
   /* Download */
@@ -345,7 +346,7 @@
 
       <figure class="window">
         <div class="titlebar" aria-hidden="true"><span>Listwright</span><span class="wb"><i class="min"></i><i class="max"></i><i class="cls"></i></span></div>
-        <a href="img/library-manager.webp"><img src="img/library-manager.webp" width="2160" height="1350" alt="The Listwright window on its Library manager screen: a list of screens on the left, artist and album lists with tick boxes at the top, a table of tracks with title, artist, album, year, format and size, and a panel showing the selected track's cover and tags. The library is invented demo music."></a>
+        <a href="img/library-manager.webp"><img src="img/library-manager.webp" width="2160" height="1115" alt="The Listwright window on its Library manager screen: a list of screens on the left, artist and album lists with tick boxes at the top, a table of tracks with title, artist, album, year, format and size, and a panel showing the selected track's cover and tags. The library is invented demo music."></a>
         <figcaption>The real app, with an invented demo library. Library manager: tick artists, albums or single tracks to send them to the player.</figcaption>
       </figure>
     </div>
@@ -448,7 +449,7 @@
             <li>Copy the <b>API key</b> into Listwright's Settings, or into the setup wizard, whose <i>Test key</i> makes one request to Last.fm, and only when you press it.</li>
             <li>To send plays as well, paste the <b>shared secret</b> next to the key and press <i>Connect Last.fm</i>. Approve Listwright on the Last.fm page that opens in your browser, then press <i>I’ve approved it</i>. Listwright never asks for your Last.fm password.</li>
           </ol>
-          <p class="lf-terms">Check Last.fm's <a href="https://www.last.fm/api/tos">API terms</a> first. As of 11 December 2026 they limit the API to small, non-commercial, personal projects, and require an active Last.fm Pro account for any use other than scrobbling, which includes the similar-artists lookups.</p>
+          <p class="lf-terms"><strong>Scrobble upload works with a free Last.fm account.</strong> Taste playlists use Last.fm's similar-artists data, which Last.fm's <a href="https://www.last.fm/api/tos">API terms</a> reserve for Pro subscribers. As of 11 December 2026 the terms also limit the API to small, non-commercial, personal projects.</p>
         </div>
       </div>
     </div>

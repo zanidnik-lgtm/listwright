@@ -24,7 +24,10 @@ write.
 
 Early. The command-line tool and the desktop window (below) were built and
 tested on fake drives; the playlist format was then checked on a real NW-A55
-with the format probe on 2026-12-11.
+with the format probe on 2026-12-11. On that player Listwright is installed and
+in use: the player is recognised, its storage detected, Sync music works and the
+Library manager is in use. The firmware version and the battery are still not
+read on it (see Device page below).
 
 **The exact playlist format the A50 firmware accepts has been checked on one
 device only, an NW-A55 (with the probe, 2026-12-11).** Sony's help guide
@@ -130,7 +133,8 @@ cd app && wails build      # app/build/bin/Listwright.exe
   `internal/device/model.go`, so another series can be added later. The model
   name is guessed from the volume label and small files at the root of the drive
   (a name like `NW-A55`); when nothing names it the generic A50 series is shown.
-  This guess has not been checked on a real player. The colour is in
+  On a real NW-A55 (2026-12-11) the player was recognised and its storage
+  detected. The colour is in
   **Settings**. The drawing is original: no Sony photo, logo or "WALKMAN" mark.
 - **Library:** browse the drive by artist and album. Search ignores case and
   accents: `bjork` finds Björk, `agaetis` finds Ágætis byrjun.
@@ -157,8 +161,9 @@ cd app && wails build      # app/build/bin/Listwright.exe
     "(Live)". It builds "what you own" and "more from your artists" playlists and
     can copy the list of tracks you are missing. Nothing leaves your computer.
   - *Last.fm* engine: expands your seed artists with Last.fm's similar artists
-    and keeps the ones you own. You enter your own free API key in Settings
-    (Listwright ships none). **Only artist names are sent to Last.fm**; titles,
+    and keeps the ones you own. You enter your own API key in Settings
+    (Listwright ships none). Last.fm's [API terms](https://www.last.fm/api/tos)
+    reserve its similar-artists data for Pro subscribers. **Only artist names are sent to Last.fm**; titles,
     file paths and your playlists never are. Answers are cached under the user
     cache folder, requests are paced to about five a second, and being offline or
     using a wrong key gives a plain message (the Offline engine keeps working).
@@ -323,10 +328,12 @@ cd app && wails build      # app/build/bin/Listwright.exe
     readable in USB storage mode — switch the player's USB connection to MTP to
     see it". The MTP read is a hidden `powershell -NoProfile -NonInteractive`
     bridge with a timeout, so it also works when no drive letter exists.
-  - **Unverified:** none of this has run against a real NW-A55. The bridge has
-    been run with no player attached (it finds nothing and says "unknown"); that
-    the REV equals Sony's firmware number and that the A55 answers the WPD
-    properties are assumptions.
+  - **Checked on a real NW-A55 (2026-12-11):** the player is recognised and the
+    storage bar is shown for its storage. **Still unverified:** the firmware
+    version and the battery. The USB REV is not the firmware version, and the
+    player runs as USB mass storage, where MTP does not see it, so no battery
+    level is read. That the A55 answers the WPD properties in MTP mode is an
+    assumption.
 
 - **Language Study:** the 🎓 button next to a track, album or artist in the Library
   and on a manual playlist sends those tracks to `LEARNING/` at the storage root
@@ -371,7 +378,11 @@ changes nothing. *Skip setup* closes it for good. Run it again any time from
 **Settings > Run setup again**; Settings stays the place to change everything.
 
 All online services are off until you switch them on, and each card says exactly
-what it sends. Last.fm needs a free key of your own (Listwright ships none):
+what it sends. Last.fm needs a key of your own (Listwright ships none). Scrobble
+upload works with a free Last.fm account. Taste playlists use Last.fm's
+similar-artists data, which Last.fm's [API terms](https://www.last.fm/api/tos)
+reserve for Pro subscribers (and only for small, non-commercial, personal
+projects).
 
 1. Open <https://www.last.fm/api/account/create> (the wizard has a button) and
    sign in to Last.fm.
@@ -384,7 +395,8 @@ what it sends. Last.fm needs a free key of your own (Listwright ships none):
 
 ## Roadmap
 
-1. Verify the format on a real A55 (probe) and make it the default.
+1. ~~Run the format probe on a real A55~~ (done 2026-12-11); make the format
+   it found the default.
 2. ~~A desktop window: library, smart playlists, write review, probe wizard~~
    (phase 1); ~~device drawing, accent-insensitive search, manual playlists,
    import from the player, From your taste~~ (phase 2).
